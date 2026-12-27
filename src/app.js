@@ -17,7 +17,7 @@ function tocPart(title,list,offset){
   }).join('')+'</div>';
 }
 $('tocGrid').innerHTML=tocPart('第一部分 · 问题引入与研究框架（01–10）',pages.slice(0,PRE_COUNT).map(p=>p.querySelector('h1').textContent),0)+
-  tocPart('第二部分 · 实证研究与空间机制（11–27｜P01–P17）',titles,PRE_COUNT);
+  tocPart('第二部分 · 实证研究与空间机制（11–24｜P01–P14）',titles,PRE_COUNT);
 const links=[...$('tocGrid').querySelectorAll('.toc-item')];
 function go(i){
   i=Math.max(0,Math.min(pages.length-1,i));
@@ -35,7 +35,16 @@ function go(i){
   if(location.hash!=='#'+(i+1)) history.replaceState(null,'','#'+(i+1));
   if(i>=PRE_COUNT) renderStudy(i - PRE_COUNT);
 }
-function route(){go(/^#(?:[1-9]|1\d|2[0-7])$/.test(location.hash)?Number(location.hash.slice(1))-1:0)}
+function route(){
+  const number=/^#[1-9]\d*$/.test(location.hash)?Number(location.hash.slice(1)):1;
+  // Old links to the Saturday grade and matrix slides still open the same data.
+  if(number===25||number===26){
+    state.studyDays[number-24]=1;
+    go(number-4);
+    return;
+  }
+  go(number===27?pages.length-1:number<=pages.length?number-1:0);
+}
 window.addEventListener('hashchange',route);
 $('prevBtn').onclick=()=>go(state.slide-1);
 $('nextBtn').onclick=()=>go(state.slide+1);
@@ -197,7 +206,7 @@ const intro = (()=>{
     };
   }
   rail.forEach((b,i)=>{
-    const dest=PRE_COUNT+[0,4,8,10,13,16][i];
+    const dest=PRE_COUNT+[0,4,8,10,12,13][i];
     b.title=`双击跳至第 ${dest+1} 页`;
     b.ondblclick=()=>{locked=null;highlight(null);go(dest)};
   });
@@ -298,6 +307,11 @@ slides.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{
   if(e.defaultPrevented||e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;
   const overlay=[zoomBox,$('photoZoom'),$('brandModal'),$('toc')].find(el=>el.id==='photoZoom'?!el.hidden:el.classList.contains('open'));
+  const slide=pages[state.slide];
+  if(!overlay && slide.classList.contains('mechanism') && studyResults.shortcut(slide,e.key)){
+    e.preventDefault();
+    return;
+  }
   if(e.key==='Escape'){
     e.preventDefault();
     if(overlay===zoomBox)closeZoom();
@@ -464,7 +478,7 @@ function brandRender(){
 $('brandBars').onclick=e=>{const b=e.target.closest('[data-brand]');if(b){state.brand=b.dataset.brand;brandRender()}};
 $('brandZoom').onclick=()=>{brandBounds=brandBounds===rangeRef?worldExtent:rangeRef;brandRender()};
 
-// Scatter Axes Helper (P4, P13, P16)
+// Scatter Axes Helper (P4)
 function scatterAxes(c,xlabel,ylabel,xlim,ylim){
   const ctx=clean(c),W=c.width,H=c.height,pad={l:80,r:24,t:24,b:52};
   const xx=x=>pad.l+(x-xlim[0])/(xlim[1]-xlim[0])*(W-pad.l-pad.r);
@@ -887,267 +901,401 @@ function renderModel(){
 }
 $('modelTabs').onclick=e=>{const b=e.target.closest('[data-mv]');if(b){state.modelView=b.dataset.mv;renderModel()}};
 
-// P11 & P14 Overall SHAP (4 views — exact approved P11 example grammar)
-const shapMeta={
-  Y1:{
-    day:'工作日',slideIdx:10,
-    '1km':{
-      title:'1 km · 社区尺度',sub:'22 项指标总 SHAP 蜂群',
-      shortNote:'<b>D 类贡献 38.9% 居首</b>；体育目的地(11.7%)、容积率(10.8%)、品牌数(9.9%)位列前三。',
-      deepNote:'<strong>工作日 1 km 解读：</strong>周边城市设施协同潜力（D 类 38.9%）为最大贡献类别，其次为建筑自身（B 类 24.9%）与周边建成环境（C 类 20.9%）。体育目的地、容积率与品牌数居前，反映近邻工作日到访高度依赖日常活动供给与自身体量强度。'
+// Pages 21–23. Keep display labels and event handlers local to these slides.
+const studyResults=(()=>{
+const names={A1:'在营品牌数',A2:'一级业态重合度',A3:'二级业态重合度',A4:'品牌组合相似度',B1:'商业建筑面积',B2:'项目范围面积',B3:'项目容积率',B4:'商业等级',B5:'建筑高度',B6:'底层入口候选数',C1:'住宅用地占比',C2:'办公用地占比',C3:'绿地覆盖率',C4:'水体覆盖率',C5:'周边平均容积率',C6:'道路密度',C7:'地铁站与线路数',C8:'公交站点数',D1:'周边商业场所数',D2:'体育场所数',D3:'文化场所数',D4:'开放空间数'};
+const colors={A:'#237aa0',B:'#c88333',C:'#338373',D:'#8662a3'};
+const groups={A:'商业配置',B:'建筑自身',C:'建成环境',D:'周边目的地'};
+const keys=gradeKeys;
+// Single-feature shares from figures/levels/importance.csv, excluding B4.
+// Category totals in D.grades cannot supply individual feature shares.
+const shares=[
+  {
+    "社区级": {
+      "1km": {
+        "A1": 0.14018658731417843,
+        "D2": 0.12863297343992777
+      },
+      "5km": {
+        "A1": 0.1397094565709915
+      }
     },
-    '5km':{
-      title:'5 km · 片区尺度',sub:'22 项指标总 SHAP 蜂群',
-      shortNote:'<b>C 类贡献升至 31.1%</b>；建筑高度(10.4%)、品牌数(10.3%)、容积率(9.8%)关联突出。',
-      deepNote:'<strong>工作日 5 km 解读：</strong>扩大至片区后，周边建成环境（C 类 31.1%）与建筑自身（B 类 29.9%）共同成为主解释源，D 类回落至 23.5%。建筑高度、品牌数、容积率与道路密度居前，说明跨片区工作日吸客更受大区位与综合体量级影响。'
+    "地区级": {
+      "1km": {
+        "B5": 0.11249841009376578
+      },
+      "5km": {
+        "C6": 0.128363702351971
+      }
+    },
+    "市级": {
+      "1km": {
+        "A1": 0.15949743831561775
+      },
+      "5km": {
+        "A1": 0.17289305076470057
+      }
+    },
+    "国际级": {
+      "1km": {
+        "B5": 0.15777312656355777,
+        "D4": 0.13340387691666214
+      },
+      "5km": {
+        "B5": 0.1452232976244299,
+        "D2": 0.13663935159738044
+      }
     }
   },
-  Y2:{
-    day:'周末',slideIdx:13,
-    '1km':{
-      title:'1 km · 社区尺度',sub:'22 项指标总 SHAP 蜂群',
-      shortNote:'<b>D 类贡献 38.0% 居首</b>；品牌数(18.6%)单指标遥遥领先，商业与体育设施协同显著。',
-      deepNote:'<strong>周末 1 km 解读：</strong>类别层面仍以 D 类（38.0%）与 A 类（28.3%）为主；单指标中 A1 在营品牌数占比高达 18.6% 居首位，D1 商业目的地与 D2 体育目的地紧随其后，体现周末近邻聚客对商业内容与商圈集聚的双重依赖。'
+  {
+    "社区级": {
+      "1km": {
+        "A1": 0.21914527742884266,
+        "D2": 0.11604705714466902
+      },
+      "5km": {
+        "A1": 0.2636381603309248
+      }
     },
-    '5km':{
-      title:'5 km · 片区尺度',sub:'22 项指标总 SHAP 蜂群',
-      shortNote:'<b>A 类贡献升至 31.6% 居首</b>；品牌数(21.1%)占比进一步扩大，D 类 27.7% 居次。',
-      deepNote:'<strong>周末 5 km 解读：</strong>在跨片区周末出行情景下，A 类商业配置跃居第一（31.6%），单指标 A1 在营品牌数贡献达 21.1% 稳居榜首，D 类城市设施（27.7%）与 B 类建筑自身（21.1%）共同发挥补充解释作用。'
+    "地区级": {
+      "1km": {
+        "A1": 0.16936877057304534
+      },
+      "5km": {
+        "A1": 0.20490717315847765,
+        "C6": 0.08276480349234648
+      }
+    },
+    "市级": {
+      "1km": {
+        "A1": 0.26183171881559625
+      },
+      "5km": {
+        "A1": 0.32063326431151756
+      }
+    },
+    "国际级": {
+      "1km": {
+        "A1": 0.1475777111568393,
+        "D4": 0.14002626661631135
+      },
+      "5km": {
+        "D2": 0.17959215022427855,
+        "A1": 0.15835459090585752
+      }
     }
   }
+];
+const gdata=[
+ [
+ ['A1 D2','A1','两个范围都是品牌数排第一。<br>1 公里内，体育场所数紧随其后。'],
+ ['B5','C6','从 1 公里扩大到 5 公里，<br>首位从<strong>建筑高度</strong>变为<strong>道路密度</strong>。'],
+ ['A1','A1','品牌数在两个范围都排第一，<br>在 5 公里范围内占比更高。'],
+ ['B5 D4','B5 D2','建筑高度在两个范围都排第一。<br>第二名从开放空间变为体育场所。']
+ ],
+ [
+ ['A1 D2','A1','近邻前两名和周三相同，<br>品牌数的领先幅度扩大了。'],
+ ['A1','A1 C6','5 公里内，周三道路密度排第一，<br><strong>周六换成了品牌数。</strong>'],
+ ['A1','A1','四次比较都是品牌数排第一。<br><strong>周六 5 公里达到 32.1%。</strong>'],
+ ['A1 D4','D2 A1','近邻两项<strong>只差 0.8 个百分点</strong>。<br>5 公里内体育场所数排第一。']
+ ]
+];
+const insights=[
+ ['周三，附近体育场所数对人流预测的贡献最大','附近的体育场所数','对人流密度预测的贡献最大。','容积率越高，同样大小的地块上建成的楼面面积越大。','周边目的地贡献 <strong>38.9%</strong>，在四类因素中排第一。'],
+ ['周三，5 公里范围内建筑高度与品牌数贡献接近','商场建筑高度','仅比排第二的品牌数高 0.1 个百分点。','','建成环境占 <strong>31.1%</strong>，建筑自身占 <strong>29.9%</strong>。'],
+ ['周六，品牌数从周三的第三名升至第一','商场内的在营品牌数','比周三的 9.9% 高出 8.7 个百分点。','第二至第四名依次是体育场所、开放空间和周边商业。','周边目的地仍居首，周三 <strong>38.9%</strong>，周六 <strong>38.0%</strong>。'],
+ ['周六，扩大到 5 公里后品牌数仍排第一','商场内的在营品牌数','贡献是第二名的两倍多。','品牌数与周边商业场所数相差 11.1 个百分点。','商业配置从周三的 <strong>15.5%</strong> 升至 <strong>31.6%</strong>。']
+];
+// Labels from figures/shap/interaction_matrix_{scale}_{target}.csv.
+// Both axes use the canonical fields array. Display the same three significant
+// digits as the image. Each cell already contains its own absolute mean.
+const cellValues={
+  Y1_1km:[
+    [340,0.642,5.35,4.96,6.74,4.63,12.1,5.81,3.8,3.92,4.97,5.08,11.9,15.6,7.39,5.23,7.31,3.93,7.05,24.3,6.24,9.38],
+    [0.642,38.9,1.17,2.65,0.28,0.938,6.19,2.03,5.23,0.751,1.31,1.24,1.09,2.93,0.522,0,0.574,0.471,3.29,1.39,0.882,2.63],
+    [5.35,1.17,31,2.16,2.32,0.768,4.91,3.55,10.3,0.419,0,1.19,6.66,7.62,2.28,2.1,4.42,3.06,13.8,3.65,4.6,6.72],
+    [4.96,2.65,2.16,49.3,1.51,3.21,6.48,1.25,11.4,0,1.96,3.85,3.03,1.22,2.28,2.08,5.02,2.46,7.44,11.9,1.39,6.17],
+    [6.74,0.28,2.32,1.51,36.9,2.29,5.5,3.63,2.98,0,1.17,0.287,3.96,2.55,7.55,1.02,4.1,0.264,5.43,2.19,2.56,2.7],
+    [4.63,0.938,0.768,3.21,2.29,34.3,9.33,2.41,12.1,2.32,2.64,2.64,4.7,7.35,3.18,2.28,14.4,2.02,16.6,8.2,3,8.3],
+    [12.1,6.19,4.91,6.48,5.5,9.33,417,7.4,3.93,4.45,5.38,6.55,8,9.31,6.58,8.65,11.7,6.13,8.48,7.34,11.5,18.5],
+    [5.81,2.03,3.55,1.25,3.63,2.41,7.4,188,3.69,0,3.76,3.79,8.79,9.58,8.9,2.11,1.44,2.43,11.3,6.93,8,3.82],
+    [3.8,5.23,10.3,11.4,2.98,12.1,3.93,3.69,290,4.37,7.02,2.94,15.1,4.97,4.19,4.94,6.07,4.39,17.1,5.45,1.32,9.06],
+    [3.92,0.751,0.419,0,0,2.32,4.45,0,4.37,30.1,0,2.72,1.98,0.212,0,1.29,2.71,0,2.3,3.99,1.63,8.35],
+    [4.97,1.31,0,1.96,1.17,2.64,5.38,3.76,7.02,0,89.2,3.6,6.5,8.39,8.03,4.75,6.55,2.17,6.36,7.45,4.62,7.36],
+    [5.08,1.24,1.19,3.85,0.287,2.64,6.55,3.79,2.94,2.72,3.6,89.8,1.44,0.659,2.13,1.07,11.6,1.64,4.49,5.68,5.87,4.21],
+    [11.9,1.09,6.66,3.03,3.96,4.7,8,8.79,15.1,1.98,6.5,1.44,152,6.92,1.67,2.93,4.7,2.52,12.6,31.9,3.47,23.5],
+    [15.6,2.93,7.62,1.22,2.55,7.35,9.31,9.58,4.97,0.212,8.39,0.659,6.92,228,13.9,3.06,8.79,8.72,13.2,10.7,3.06,7.66],
+    [7.39,0.522,2.28,2.28,7.55,3.18,6.58,8.9,4.19,0,8.03,2.13,1.67,13.9,130,3.1,8.69,2.76,8.57,5.72,6.7,6.53],
+    [5.23,0,2.1,2.08,1.02,2.28,8.65,2.11,4.94,1.29,4.75,1.07,2.93,3.06,3.1,52.3,5.08,5.47,2.78,0.0348,3.71,6.37],
+    [7.31,0.574,4.42,5.02,4.1,14.4,11.7,1.44,6.07,2.71,6.55,11.6,4.7,8.79,8.69,5.08,246,4.88,22.2,6.27,5.81,11.3],
+    [3.93,0.471,3.06,2.46,0.264,2.02,6.13,2.43,4.39,0,2.17,1.64,2.52,8.72,2.76,5.47,4.88,87.1,4.18,15.5,4.58,6.63],
+    [7.05,3.29,13.8,7.44,5.43,16.6,8.48,11.3,17.1,2.3,6.36,4.49,12.6,13.2,8.57,2.78,22.2,4.18,348,32.3,3.82,7.18],
+    [24.3,1.39,3.65,11.9,2.19,8.2,7.34,6.93,5.45,3.99,7.45,5.68,31.9,10.7,5.72,0.0348,6.27,15.5,32.3,494,6.93,17.9],
+    [6.24,0.882,4.6,1.39,2.56,3,11.5,8,1.32,1.63,4.62,5.87,3.47,3.06,6.7,3.71,5.81,4.58,3.82,6.93,180,7.11],
+    [9.38,2.63,6.72,6.17,2.7,8.3,18.5,3.82,9.06,8.35,7.36,4.21,23.5,7.66,6.53,6.37,11.3,6.63,7.18,17.9,7.11,362]
+  ],
+  Y1_5km:[
+    [384,1.48,9.4,7.22,16.4,3.14,18.2,13,13.8,4.09,8.74,2.11,13.4,9.89,9.82,12.4,6.55,14.1,15.7,11.5,3.88,6.22],
+    [1.48,72.9,8.44,6.39,6.78,0,8.77,4.43,17.3,1.18,2.37,0.554,5.46,4.34,0.919,3.95,1.92,1.69,5.21,5.63,2.79,0.105],
+    [9.4,8.44,31.3,0,2.43,2.08,4.49,1.96,18.4,0,2.09,1.41,5.27,4.43,1.25,3.28,1.36,0.698,5.7,3.86,4.04,1.23],
+    [7.22,6.39,0,50.7,9.41,2.28,6.73,7.75,8.27,0.152,5.88,5.05,3.86,0.96,10.7,9.33,4.47,3.03,19.1,17,3.9,2.42],
+    [16.4,6.78,2.43,9.41,53,5.84,4.07,4.1,7.89,0,1.81,4.35,5.07,3.91,3.11,5.09,0.835,1.64,10.3,4.72,0.115,7.4],
+    [3.14,0,2.08,2.28,5.84,59.7,3.11,8.06,11.5,0,2.55,3.21,6.2,7.63,3.26,11.7,5.84,16.9,8.3,2.62,2.69,14.6],
+    [18.2,8.77,4.49,6.73,4.07,3.11,395,15.3,5.26,1.84,8.05,7.39,6.66,22.3,7.41,6.97,10.4,2.91,10.8,18.4,11.8,7.66],
+    [13,4.43,1.96,7.75,4.1,8.06,15.3,324,7.08,3.03,4.79,5.45,9,7.07,5.21,14,11.4,3.77,8.81,5.86,19.6,10.7],
+    [13.8,17.3,18.4,8.27,7.89,11.5,5.26,7.08,389,5.33,19.2,2.96,16.3,6.1,4.8,6.78,12.1,6.76,21.2,23.2,1.75,13],
+    [4.09,1.18,0,0.152,0,0,1.84,3.03,5.33,28.6,3.82,4.36,3.35,0.666,0,3.98,2.58,0.654,2.85,2.9,1.57,5.55],
+    [8.74,2.37,2.09,5.88,1.81,2.55,8.05,4.79,19.2,3.82,59,4.65,8.58,9.56,0.964,6.56,1.86,12.3,14.8,5.96,3.3,3.35],
+    [2.11,0.554,1.41,5.05,4.35,3.21,7.39,5.45,2.96,4.36,4.65,69.1,7.2,2.81,2.38,1.16,0.989,2.37,2.69,2.1,1.26,1.24],
+    [13.4,5.46,5.27,3.86,5.07,6.2,6.66,9,16.3,3.35,8.58,7.2,159,5.13,0,11.7,3.54,14.5,2.59,12.2,0.773,4.16],
+    [9.89,4.34,4.43,0.96,3.91,7.63,22.3,7.07,6.1,0.666,9.56,2.81,5.13,144,2.87,19.6,9.86,1.47,4.21,3.5,4.33,10.6],
+    [9.82,0.919,1.25,10.7,3.11,3.26,7.41,5.21,4.8,0,0.964,2.38,0,2.87,71.3,10.9,3.39,1.31,9.82,5.81,2.38,0],
+    [12.4,3.95,3.28,9.33,5.09,11.7,6.97,14,6.78,3.98,6.56,1.16,11.7,19.6,10.9,396,7.74,7.51,8,14,10.8,7.08],
+    [6.55,1.92,1.36,4.47,0.835,5.84,10.4,11.4,12.1,2.58,1.86,0.989,3.54,9.86,3.39,7.74,283,9.76,9.61,9.55,14.6,3.08],
+    [14.1,1.69,0.698,3.03,1.64,16.9,2.91,3.77,6.76,0.654,12.3,2.37,14.5,1.47,1.31,7.51,9.76,169,5.12,15.5,2.94,7.25],
+    [15.7,5.21,5.7,19.1,10.3,8.3,10.8,8.81,21.2,2.85,14.8,2.69,2.59,4.21,9.82,8,9.61,5.12,237,7.73,1.19,0.603],
+    [11.5,5.63,3.86,17,4.72,2.62,18.4,5.86,23.2,2.9,5.96,2.1,12.2,3.5,5.81,14,9.55,15.5,7.73,231,4.19,4.64],
+    [3.88,2.79,4.04,3.9,0.115,2.69,11.8,19.6,1.75,1.57,3.3,1.26,0.773,4.33,2.38,10.8,14.6,2.94,1.19,4.19,143,10.7],
+    [6.22,0.105,1.23,2.42,7.4,14.6,7.66,10.7,13,5.55,3.35,1.24,4.16,10.6,0,7.08,3.08,7.25,0.603,4.64,10.7,144]
+  ],
+  Y2_1km:[
+    [724,22.4,26.3,10.4,7.34,17,21.8,19.7,12.4,10.6,8.49,10.1,38.5,17.6,11.8,13.1,5.99,4.88,31.6,37.5,13.4,17],
+    [22.4,94.4,18.7,5.51,13.3,0,8.48,6.28,11.2,3.25,1.18,1.34,7.42,8.53,0.847,0,1.91,0.631,4.2,3.43,0.624,9.04],
+    [26.3,18.7,66.8,2.29,2.28,1.28,3.47,3.87,8.66,0.588,2.32,1,9.35,2.74,7.22,1.37,4.88,1.52,15,2.59,5.59,4.69],
+    [10.4,5.51,2.29,63.8,4.6,0.945,9.2,0.434,2.92,0.639,2.15,3.29,1.84,3.26,1.25,1.1,2.32,7.68,10.1,8.52,3.83,9.49],
+    [7.34,13.3,2.28,4.6,185,5.83,10.6,4.58,2.37,3.6,2.67,2.26,2.78,7.22,4.53,10.4,6.8,3.84,12.7,12.4,0,4.51],
+    [17,0,1.28,0.945,5.83,59.9,1.76,5.65,12.5,5.66,3.9,2.43,5.49,5.65,3.79,3.2,2.1,2.91,26,7.42,0.563,12.9],
+    [21.8,8.48,3.47,9.2,10.6,1.76,218,5.48,5.04,8.72,13,12.4,6.75,2.06,5.75,16.8,9.3,7.68,5.58,5.59,9.57,15.2],
+    [19.7,6.28,3.87,0.434,4.58,5.65,5.48,192,6.42,5.74,8.99,8.94,11.1,9.72,4.67,3.03,9.8,4.08,14.3,4.45,9.03,10.5],
+    [12.4,11.2,8.66,2.92,2.37,12.5,5.04,6.42,213,9.51,14.1,3.56,8.27,1.93,8.83,4.85,10.5,9.94,14.1,2.18,0.775,10.8],
+    [10.6,3.25,0.588,0.639,3.6,5.66,8.72,5.74,9.51,118,3.97,2.95,0.897,3.13,0.792,2.23,6.65,3.81,3.86,11.3,3.43,4.44],
+    [8.49,1.18,2.32,2.15,2.67,3.9,13,8.99,14.1,3.97,74.6,2.16,14.6,13.3,4.83,5.33,2.7,5.1,1.19,13.1,5.13,4.02],
+    [10.1,1.34,1,3.29,2.26,2.43,12.4,8.94,3.56,2.95,2.16,74.4,4.95,4.14,3.41,4.6,10.1,1.42,8.5,12.3,7.26,5.99],
+    [38.5,7.42,9.35,1.84,2.78,5.49,6.75,11.1,8.27,0.897,14.6,4.95,152,11.3,3.8,5.87,1.94,1.65,11.3,24.6,5.25,25.8],
+    [17.6,8.53,2.74,3.26,7.22,5.65,2.06,9.72,1.93,3.13,13.3,4.14,11.3,185,11.1,1.86,2.64,2.57,14.6,10.2,0.404,9.08],
+    [11.8,0.847,7.22,1.25,4.53,3.79,5.75,4.67,8.83,0.792,4.83,3.41,3.8,11.1,81.8,6.13,9.21,2.99,4.44,6.31,2.83,7.15],
+    [13.1,0,1.37,1.1,10.4,3.2,16.8,3.03,4.85,2.23,5.33,4.6,5.87,1.86,6.13,61.6,3.44,10.4,3.07,4.38,6.86,8.09],
+    [5.99,1.91,4.88,2.32,6.8,2.1,9.3,9.8,10.5,6.65,2.7,10.1,1.94,2.64,9.21,3.44,116,1.64,16.6,10.2,6.7,12.2],
+    [4.88,0.631,1.52,7.68,3.84,2.91,7.68,4.08,9.94,3.81,5.1,1.42,1.65,2.57,2.99,10.4,1.64,84.4,3.53,19.3,0,28.1],
+    [31.6,4.2,15,10.1,12.7,26,5.58,14.3,14.1,3.86,1.19,8.5,11.3,14.6,4.44,3.07,16.6,3.53,348,13.5,0.616,4.41],
+    [37.5,3.43,2.59,8.52,12.4,7.42,5.59,4.45,2.18,11.3,13.1,12.3,24.6,10.2,6.31,4.38,10.2,19.3,13.5,399,1.98,16.4],
+    [13.4,0.624,5.59,3.83,0,0.563,9.57,9.03,0.775,3.43,5.13,7.26,5.25,0.404,2.83,6.86,6.7,0,0.616,1.98,138,2.19],
+    [17,9.04,4.69,9.49,4.51,12.9,15.2,10.5,10.8,4.44,4.02,5.99,25.8,9.08,7.15,8.09,12.2,28.1,4.41,16.4,2.19,357]
+  ],
+  Y2_5km:[
+    [840,32.5,20.4,16.6,12.2,27.9,22.2,20.1,16.6,10.4,9.23,8.17,20.5,25.7,18.2,35.5,21.8,11.9,39.7,18.9,7.52,9.37],
+    [32.5,115,13.7,11.9,6.77,3.17,12.4,5.44,7.61,6.17,2.94,0,6.46,3.87,5.09,1.48,1.83,0.495,18,4.92,0,9.08],
+    [20.4,13.7,70,0.916,6.51,2.95,3.48,4.03,6.72,1.47,0,0.762,8.42,3.11,0,5.6,6.06,2.64,19.8,4.65,2.11,3.07],
+    [16.6,11.9,0.916,71.5,25.5,10.5,1.68,4.47,1.61,2.17,2.06,1.25,0.379,0.704,1.19,11.2,0.113,3.17,29,8.69,0,1.56],
+    [12.2,6.77,6.51,25.5,182,16.3,6.02,5.73,5.52,0,1.4,0,0.881,4.32,8.4,12.8,2.35,9.18,18.1,5.77,1.79,2.11],
+    [27.9,3.17,2.95,10.5,16.3,151,5.74,5.62,14.2,5.33,0.714,2.35,2.76,6.36,3.37,8.57,9.42,4.91,35.2,3.26,0,3.4],
+    [22.2,12.4,3.48,1.68,6.02,5.74,203,8.61,3.57,11.7,10.1,1.44,8.08,9.32,4.54,4.51,5.34,1.24,5.77,14.6,3.02,1.33],
+    [20.1,5.44,4.03,4.47,5.73,5.62,8.61,235,5.35,2.9,1.73,3.41,2.51,8.61,6.98,10.2,3.28,2,12.1,5.49,4.93,12.6],
+    [16.6,7.61,6.72,1.61,5.52,14.2,3.57,5.35,205,1.04,3.14,0,11.6,7.36,2.94,6.28,9.82,6.77,19.9,14.2,1.99,5.96],
+    [10.4,6.17,1.47,2.17,0,5.33,11.7,2.9,1.04,99.4,5.57,6.4,1.22,0,0.143,2.38,0.0182,0.0733,7.27,3.67,1.01,0.393],
+    [9.23,2.94,0,2.06,1.4,0.714,10.1,1.73,3.14,5.57,76.9,3.38,1.52,9.08,1.93,5.87,1.46,5.88,4.25,11.1,0.549,1.68],
+    [8.17,0,0.762,1.25,0,2.35,1.44,3.41,0,6.4,3.38,52,7.95,1.36,4,0.548,1.43,4.5,4,7.34,0,2.62],
+    [20.5,6.46,8.42,0.379,0.881,2.76,8.08,2.51,11.6,1.22,1.52,7.95,71.1,7.3,4.01,10.4,6.5,7.13,3.28,12.9,1.19,11.1],
+    [25.7,3.87,3.11,0.704,4.32,6.36,9.32,8.61,7.36,0,9.08,1.36,7.3,106,4.16,17.9,12.3,6.02,0.614,7.24,0,4.29],
+    [18.2,5.09,0,1.19,8.4,3.37,4.54,6.98,2.94,0.143,1.93,4,4.01,4.16,84.6,13.7,6.05,1.37,12.2,6.18,2.42,5.05],
+    [35.5,1.48,5.6,11.2,12.8,8.57,4.51,10.2,6.28,2.38,5.87,0.548,10.4,17.9,13.7,249,2.36,2.2,4.85,5.78,4.92,5.15],
+    [21.8,1.83,6.06,0.113,2.35,9.42,5.34,3.28,9.82,0.0182,1.46,1.43,6.5,12.3,6.05,2.36,165,3.58,1.58,17,4.48,0.123],
+    [11.9,0.495,2.64,3.17,9.18,4.91,1.24,2,6.77,0.0733,5.88,4.5,7.13,6.02,1.37,2.2,3.58,106,4.16,6.6,0.0118,3.63],
+    [39.7,18,19.8,29,18.1,35.2,5.77,12.1,19.9,7.27,4.25,4,3.28,0.614,12.2,4.85,1.58,4.16,380,5.88,1.75,1.87],
+    [18.9,4.92,4.65,8.69,5.77,3.26,14.6,5.49,14.2,3.67,11.1,7.34,12.9,7.24,6.18,5.78,17,6.6,5.88,237,0,7.42],
+    [7.52,0,2.11,0,1.79,0,3.02,4.93,1.99,1.01,0.549,0,1.19,0,2.42,4.92,4.48,0.0118,1.75,0,41.3,0.726],
+    [9.37,9.08,3.07,1.56,2.11,3.4,1.33,12.6,5.96,0.393,1.68,2.62,11.1,4.29,5.05,5.15,0.123,3.63,1.87,7.42,0.726,82.8]
+  ],
 };
-function groupRowsFor(t,scale){return ['A','B','C','D'].map(g=>D.groups.find(r=>r.target===t&&r.scale===scale&&r.group===g))}
-function miniStripHtml(t,scale){
-  return '<div class="mini-strip" title="ABCD 四类整体贡献率（有符号求和后归一化）">'+
-    groupRowsFor(t,scale).map(r=>'<span style="width:'+(r.group_share*100).toFixed(2)+'%;background:'+colors[r.group]+'" title="'+r.group+' '+groupNames[r.group]+' '+percent(r.group_share)+'"><i>'+r.group+' '+percent(r.group_share)+'</i></span>').join('')+'</div>';
+const topPair=[['D1','D2'],['B5','D2'],['C3','A1'],['D1','A1']];
+const pairTitles=['周三，周边商业场所数与体育场所数的交互最强','周三，建筑高度与体育场所数量的交互最强','周六，品牌数与绿地覆盖率的交互最强','周六，品牌数与周边商业场所数量的交互最强'];
+const range=s=>s===0?'1 km':'5 km';
+
+const ranked=(t,s)=>D.shap.filter(r=>r.target===t&&r.scale===s).sort((a,b)=>a.rank-b.rank);
+function scene(n){
+ const tower=(x,y,w,h,cols=5)=>`<g transform="translate(${x} ${y})"><path d="M0 ${h}V0l${w} -12 25 10v${h+2}M0 0l25 10 ${w} -12 M25 10v${h-9}"/><path opacity=".65" d="${Array.from({length:Math.floor((h-10)/10)},(_,i)=>`M0 ${10*i+10}l25 10 ${w} -12`).join('')}${Array.from({length:cols-1},(_,i)=>`M${25+(i+1)*w/cols} ${10-(i+1)*12/cols}v${h-11}`).join('')}"/></g>`;
+ const arena=`<g transform="translate(12 101) rotate(-10 110 26)"><ellipse cx="116" cy="29" rx="114" ry="34"/><ellipse cx="116" cy="27" rx="93" ry="24"/><ellipse cx="116" cy="29" rx="74" ry="17"/><path d="M2 29l14 30q10 28 103 28t98-31l13-27M44 32l6 5M185 29l-7 7M51 29l99-10 23 12-97 10Z M101 24l24 12"/><ellipse cx="113" cy="30" rx="10" ry="4"/>${Array.from({length:27},(_,i)=>{let a=Math.PI*i/26;return `<path d="M${116+114*Math.cos(a)} ${29+34*Math.sin(a)} L${116+100*Math.cos(a)} ${58+29*Math.sin(a)}"/>`}).join('')}</g>`;
+ const shop=`<g transform="translate(29 88)"><path d="M0 90V11L112 0 136 8H226V98M0 11L28 23 136 8M28 23V100M0 30L28 42 136 27H226M0 49L28 61 136 46H226M0 68L28 80 136 65H226M0 87L28 99 136 84H226"/>${Array.from({length:10},(_,i)=>`<path d="M${38+i*10} ${22-i*1.4}v76"/>`).join('')}<path d="M136 8V90M156 8V90M176 8V90M196 8V90M216 8V90"/></g>`;
+ return `<svg viewBox="0 0 254 214" width="254" height="214" fill="none" stroke="#9dd9bd" stroke-width="1" aria-hidden="true"><g opacity=".20"><circle cx="169" cy="119" r="101"/><circle cx="169" cy="119" r="125"/><path d="M22 160L239 8M22 67L252 174" stroke-dasharray="4 5"/></g><g opacity=".25">${tower(74,68,30,41)}${tower(117,51,41,45)}${tower(180,77,36,42)}</g><g opacity=".65">${n===0?arena:n===1?tower(64,34,60,147)+tower(145,84,58,96):shop}</g></svg>`;
 }
-function bigStripHtml(t,scale){
-  return '<div class="group-big">'+
-    groupRowsFor(t,scale).map(r=>{
-      const lbl=r.group_share>=0.19?(r.group+' '+groupNames[r.group]+' '+percent(r.group_share)):(r.group+' '+percent(r.group_share));
-      return '<span style="width:'+(r.group_share*100).toFixed(2)+'%;background:'+colors[r.group]+'" title="'+r.group+' '+groupNames[r.group]+' '+percent(r.group_share)+'">'+lbl+'</span>';
-    }).join('')+'</div>';
+function landmark(n){
+ const blocks=[[[10,31,39,20]],[[6,27,22,24],[26,19,25,32]],[[5,24,23,27],[30,10,20,41]],[[6,30,15,21],[21,6,18,45],[40,17,12,34]]][n];
+ return `<svg width="62" height="62" viewBox="0 0 60 60" fill="none" stroke="#235f55" stroke-width="1.55" stroke-linejoin="round" aria-hidden="true"><path d="M2 52H58"/>${blocks.map(([x,y,w,h])=>`<path fill="#e6f1e9" d="M${x} 51v-${h}h${w}v${h}z"/><path d="${Array.from({length:Math.floor(h/6)-1},(_,k)=>`M${x+4} ${y+5+6*k}h${w-7}`).join('')}"/>`).join('')}<path fill="#fff" d="M15 52v-9h22v9M24 43v9M29 43v9"/></svg>`
 }
-function shapBarsHtml(t,scale){
-  const allRows=D.shap.filter(r=>r.target===t),max=Math.max(...allRows.map(r=>r.share));
-  const rows=allRows.filter(r=>r.scale===scale).sort((a,b)=>a.rank-b.rank);
-  return rows.map(r=>
-    '<div class="shap-row">'+
-      '<span class="fname" title="'+esc(r.field+' '+names[r.field])+'"><b style="color:'+colors[r.field[0]]+'">'+r.field+'</b>'+esc(names[r.field])+'</span>'+
-      '<div class="track"><div class="fill" style="background:'+colors[r.field[0]]+';width:'+(r.share/max*100).toFixed(2)+'%"></div></div>'+
-      '<span class="v">'+percent(r.share)+'</span>'+
-    '</div>'
-  ).join('');
-}
-function renderShap(t){
-  const view=state.shapView[t],meta=shapMeta[t],body=$('shapBody'+t);
-  $('shapTabs'+t).querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.v===view));
-  if(view==='dual'){
-    body.className='stage-body grid2';
-    body.innerHTML=['1km','5km'].map(sc=>{
-      const m=meta[sc],fk=t+'_'+sc+'_all',ttl=meta.day+' '+m.title+' · 原始 22 项 SHAP 蜂群图';
-      return '<article class="fig-card">'+
-        '<div class="fig-head"><div class="fig-title"><strong>'+m.title+'</strong><span>'+m.sub+'</span></div>'+miniStripHtml(t,sc)+'<div class="card-actions"><button class="mini-btn" data-shap-focus="'+sc+'">单图精读</button><button class="mini-btn" data-zoom="'+fk+'" data-title="'+ttl+'">放大</button></div></div>'+
-        '<div class="fig-canvas"><img src="'+D.figures[fk]+'" alt="'+ttl+'" data-zoom="'+fk+'" data-title="'+ttl+'"></div>'+
-        '<div class="fig-foot"><span>'+m.shortNote+'</span><span class="hint">高值红 / 低值蓝 · 点击放大</span></div>'+
-      '</article>';
-    }).join('');
-    setFoot(meta.slideIdx,'CatBoost 折外 SHAP（n=80）· 保留原始科研蜂群图（B4 为分类色）；上方彩条为 ABCD 类别有符号求和后归一化贡献。横截面关联，非因果。');
-  }else if(view==='1km'||view==='5km'){
-    const m=meta[view],other=view==='1km'?'5km':'1km',fk=t+'_'+view+'_all',ttl=meta.day+' '+m.title+' · 原始 22 项 SHAP 蜂群图';
-    body.className='stage-body focus';
-    body.innerHTML=
-      '<article class="fig-card">'+
-        '<div class="fig-head"><div class="fig-title"><strong>'+m.title+'</strong><span>原始 22 项 SHAP 蜂群图（单尺度放大）</span></div><div class="card-actions"><button class="mini-btn" data-shap-focus="'+other+'">切至 '+other.replace('km',' km')+'</button><button class="mini-btn" data-zoom="'+fk+'" data-title="'+ttl+'">灯箱 / 新窗口 ↗</button></div></div>'+
-        '<div class="fig-canvas"><img src="'+D.figures[fk]+'" alt="'+ttl+'" data-zoom="'+fk+'" data-title="'+ttl+'"></div>'+
-      '</article>'+
-      '<aside class="companion">'+
-        '<div class="comp-head"><h2>'+m.title+' · 贡献结构伴读</h2><span>ABCD 类别贡献 + 全部 22 项单指标份额</span></div>'+
-        bigStripHtml(t,view)+
-        '<div class="comp-note">'+m.deepNote+'</div>'+
-        '<div class="bars-wrap">'+shapBarsHtml(t,view)+'</div>'+
-      '</aside>';
-    setFoot(meta.slideIdx,'当前为 '+m.title+' 精读视图 · 左侧展示单尺度放大原始蜂群图，右侧同步对照 ABCD 组贡献与 22 项单指标份额；按 1–4 键可切换视图。');
-  }else{
-    body.className='stage-body grid2';
-    body.innerHTML=['1km','5km'].map(sc=>{
-      const m=meta[sc];
-      return '<article class="bars-card">'+
-        '<div class="comp-head"><h2>'+m.title+'</h2><span>平均绝对 SHAP 贡献份额（22 项全览）</span></div>'+
-        bigStripHtml(t,sc)+
-        '<div class="bars-wrap">'+shapBarsHtml(t,sc)+'</div>'+
-        '<div class="comp-note" style="padding:6px 10px;font-size:13px">'+m.shortNote+'</div>'+
-      '</article>';
-    }).join('');
-    setFoot(meta.slideIdx,'条形图对比视图 · 顶部彩条为 ABCD 组贡献率（先对每家指标有符号求和再取平均幅度归一化），下方为单指标平均绝对 SHAP 份额（双尺度统一比例尺）。');
-  }
-}
-for(const t of ['Y1','Y2']){
-  $('shapTabs'+t).onclick=e=>{const b=e.target.closest('[data-v]');if(b){state.shapView[t]=b.dataset.v;renderShap(t)}};
-  $('shapBody'+t).addEventListener('click',e=>{const b=e.target.closest('[data-shap-focus]');if(b){state.shapView[t]=b.dataset.shapFocus;renderShap(t)}});
+function metricBar(r,widthMax){
+ return `<div class="rank"><span class="rname"><i>${r.rank}</i>${names[r.field]}</span><div class="ranktrack"><i style="--cat:${colors[r.field[0]]};width:${r.share/widthMax*100}%"></i></div><b>${percent(r.share)}</b></div>`
 }
 
-// P12 & P15 Commercial Grades (summary + 4 subgroup enlarged dual/single views)
-function gradeQuickCardsHtml(t){
-  return '<div class="grade-strip">'+grades.map((gr,idx)=>{
-    const k=gradeKeys[idx];
-    const lineFor=sc=>{
-      const rows=D.grades.filter(x=>x.target===t&&x.scale===sc&&x.level_label===gr).sort((a,b)=>a.group.localeCompare(b.group));
-      const top=rows.slice().sort((a,b)=>b.group_share-a.group_share)[0];
-      return '<div class="grade-bar-line"><span class="gs">'+sc.replace('km','k')+'</span><span class="gtrack">'+rows.map(r=>'<i style="width:'+(r.group_share*100).toFixed(1)+'%;background:'+colors[r.group]+'"></i>').join('')+'</span><span class="gtop">'+(top?top.group+' '+percent(top.group_share):'—')+'</span></div>';
-    };
-    const nSample=D.grades.find(x=>x.target===t&&x.scale==='1km'&&x.level_label===gr)?.n||'—';
-    return '<button class="grade-card" data-jump-grade="'+k+'" title="点击进入'+gr+'分等级原图">'+
-      '<div class="grade-card-top"><strong>'+gr+'</strong><span>n = '+nSample+' · 查看蜂群 ↗</span></div>'+
-      '<div class="grade-mini-bars">'+lineFor('1km')+lineFor('5km')+'</div>'+
-    '</button>';
-  }).join('')+'</div>';
-}
-function renderGrades(t){
-  const k=state.gradeView[t], focus=state.gradeFocus[t], body=$('gradeBody'+t);
-  const day=t==='Y1'?'工作日':'周末', slideIdx=t==='Y1'?11:14;
-  $('gradeTabs'+t).querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.k===k));
-  if(k==='summary'){
-    body.className='stage-body';
-    const noteText=t==='Y1'
-      ?'<b>工作日等级观察：</b>1 km 国际级 D 类达 41.6%；5 km 社区级与地区级 C 类分别达 44.4% 与 45.0%。同一去 B4 模型（21 项输入）按等级汇总，非分拆训练；国际级仅 14 家，避免过度外推。'
-      :'<b>周末等级观察：</b>1 km 社区级 A 类达 32.3%、国际级 D 类达 43.3%；5 km 地区级 C 类 35.7%、市级 A 类高达 42.7%。同一去 B4 模型按等级汇总；国际级仅 14 家，避免过度外推。';
-    body.innerHTML=
-      '<article class="fig-card" style="flex:1">'+
-        '<div class="fig-head"><div class="fig-title"><strong>'+day+' · 四商业等级 ABCD 组解释贡献总览</strong><span>1 km 与 5 km 人流密度 · 原始科研图（点击可放大或新窗口打开）</span></div><div class="card-actions"><button class="mini-btn" data-zoom="'+t+'_groups" data-title="'+day+'各商业等级四组解释贡献">放大 / 新窗口 ↗</button></div></div>'+
-        '<div class="fig-canvas"><img src="'+D.figures[t+'_groups']+'" alt="'+day+'各商业等级四组解释贡献" data-zoom="'+t+'_groups" data-title="'+day+'各商业等级四组解释贡献"></div>'+
-      '</article>'+
-      gradeQuickCardsHtml(t)+
-      '<div class="note sci" style="padding:7px 12px;font-size:13.5px">'+noteText+'</div>';
-    setFoot(slideIdx,'来源：figures/groups/group_importance_without_b4.csv（n=80）；点击下方任一等级卡片或按 2–5 键可直接查看对应分等级 1 km / 5 km 原始蜂群图。');
-    return;
+// Sample each source PNG once. The top of each cell is clear of labels and gridlines.
+const matrixPalettes=new Map();
+function matrixPalette(img,key){
+  if(matrixPalettes.has(key))return matrixPalettes.get(key);
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=22;
+  const ctx=canvas.getContext('2d');
+  const step=914/22;
+  for(let r=0;r<22;r++)for(let c=0;c<22;c++){
+    ctx.drawImage(img,Math.round(280+(c+.5)*step),Math.round(148+(r+.2)*step),1,1,c,r,1,1);
   }
-  const idx=gradeKeys.indexOf(k), gLabel=grades[idx];
-  const nSample=D.grades.find(x=>x.target===t&&x.scale==='1km'&&x.level_label===gLabel)?.n||'—';
-  const gradeMiniStrip=sc=>{
-    const rows=D.grades.filter(x=>x.target===t&&x.scale===sc&&x.level_label===gLabel).sort((a,b)=>a.group.localeCompare(b.group));
-    return '<div class="mini-strip" style="max-width:300px">'+rows.map(r=>'<span style="width:'+(r.group_share*100).toFixed(2)+'%;background:'+colors[r.group]+'"><i>'+r.group+' '+percent(r.group_share)+'</i></span>').join('')+'</div>';
-  };
-  if(focus==='1km'||focus==='5km'){
-    const other=focus==='1km'?'5km':'1km',fk=t+'_'+focus+'_'+k,ttl=day+' '+focus.replace('km',' km')+' · '+gLabel+'原始 SHAP 蜂群图';
-    const rows=D.grades.filter(x=>x.target===t&&x.scale===focus&&x.level_label===gLabel).sort((a,b)=>b.group_share-a.group_share);
-    body.className='stage-body focus';
-    body.innerHTML=
-      '<article class="fig-card">'+
-        '<div class="fig-head"><div class="fig-title"><strong>'+focus.replace('km',' km')+' · '+gLabel+'（n='+nSample+'）</strong><span>单尺度放大</span></div><div class="card-actions"><button class="mini-btn" data-gf="'+other+'">切至 '+other.replace('km',' km')+'</button><button class="mini-btn" data-gf="">返回双尺度</button><button class="mini-btn" data-zoom="'+fk+'" data-title="'+ttl+'">灯箱 ↗</button></div></div>'+
-        '<div class="fig-canvas"><img src="'+D.figures[fk]+'" alt="'+ttl+'" data-zoom="'+fk+'" data-title="'+ttl+'"></div>'+
-      '</article>'+
-      '<aside class="companion">'+
-        '<div class="comp-head"><h2>'+day+' · '+gLabel+'（'+focus.replace('km',' km')+'）</h2><span>同模型子组统计 · n = '+nSample+'</span></div>'+
-        '<div class="group-big">'+D.grades.filter(x=>x.target===t&&x.scale===focus&&x.level_label===gLabel).sort((a,b)=>a.group.localeCompare(b.group)).map(r=>'<span style="width:'+(r.group_share*100).toFixed(2)+'%;background:'+colors[r.group]+'">'+(r.group_share>=0.19?r.group+' '+groupNames[r.group]+' '+percent(r.group_share):r.group+' '+percent(r.group_share))+'</span>').join('')+'</div>'+
-        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px">'+rows.map(r=>'<div class="kpi-card" style="padding:12px 14px;border-left-color:'+colors[r.group]+'"><div class="eyebrow">'+r.group+' '+groupNames[r.group]+'</div><div class="big small" style="color:'+colors[r.group]+'">'+percent(r.group_share)+'</div><div class="tiny">组贡献占比</div></div>').join('')+'</div>'+
-        '<div class="comp-note" style="margin-top:auto"><strong>解读提示：</strong>当前子组为去除 B4 后的同一预测模型（21 项输入）在 '+gLabel+' 样本（n='+nSample+'）上的折外 SHAP 分布，并非单独重训子模型。红点为特征高值、蓝点为低值。'+(gLabel==='国际级'?' 国际级仅 14 家，应避免过度外推。':'')+'</div>'+
-      '</aside>';
-    setFoot(slideIdx,'当前为 '+gLabel+' '+focus.replace('km',' km')+' 单图精读视图 · 右侧同步展示该子组 ABCD 贡献占比；按 1 键返回四等级总览。');
-    return;
-  }
-  body.className='stage-body grid2';
-  body.innerHTML=['1km','5km'].map(sc=>{
-    const fk=t+'_'+sc+'_'+k,ttl=day+' '+sc.replace('km',' km')+' · '+gLabel+'原始 SHAP 蜂群图';
-    return '<article class="fig-card">'+
-      '<div class="fig-head"><div class="fig-title"><strong>'+sc.replace('km',' km')+' · '+gLabel+'</strong><span>n='+nSample+'</span></div>'+gradeMiniStrip(sc)+'<div class="card-actions"><button class="mini-btn" data-gf="'+sc+'">单图精读</button><button class="mini-btn" data-zoom="'+fk+'" data-title="'+ttl+'">放大</button></div></div>'+
-      '<div class="fig-canvas"><img src="'+D.figures[fk]+'" alt="'+ttl+'" data-zoom="'+fk+'" data-title="'+ttl+'"></div>'+
-      '<div class="fig-foot"><span>同一去 B4 模型（21 项输入）的 <b>'+gLabel+'</b> 子组蜂群；'+(gLabel==='国际级'?'样本仅 14 家，慎防外推。':'高值红 / 低值蓝。')+'</span><span class="hint">点击原图放大</span></div>'+
-    '</article>';
-  }).join('');
-  setFoot(slideIdx,'分等级双尺度视图 · 仍使用同一去 B4 预测模型（21 项输入）；点击卡片「单图精读」可进一步单尺度放大对照。');
-}
-for(const t of ['Y1','Y2']){
-  $('gradeTabs'+t).onclick=e=>{const b=e.target.closest('[data-k]');if(b){state.gradeView[t]=b.dataset.k;state.gradeFocus[t]=null;renderGrades(t)}};
-  $('gradeBody'+t).addEventListener('click',e=>{
-    const jb=e.target.closest('[data-jump-grade]');if(jb){state.gradeView[t]=jb.dataset.jumpGrade;state.gradeFocus[t]=null;renderGrades(t);return}
-    const gf=e.target.closest('[data-gf]');if(gf){state.gradeFocus[t]=gf.dataset.gf||null;renderGrades(t)}
+  const pixels=ctx.getImageData(0,0,22,22).data;
+  const linear=v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4;
+  const palette=Array.from({length:22*22},(_,n)=>{
+    const [r,g,b]=pixels.subarray(n*4,n*4+3);
+    const luminance=.2126*linear(r/255)+.7152*linear(g/255)+.0722*linear(b/255);
+    return {color:'rgb('+r+', '+g+', '+b+')',light:luminance>.194};
   });
+  matrixPalettes.set(key,palette);
+  return palette;
 }
 
-// P13 & P16 Interactions (4 views: default enlarged scatter, enlarged dual matrix, 1km matrix+scatter, 5km matrix+scatter)
-function drawSingleInteractionScatter(o,canvasId,tipId,statsId,quadId){
-  const xs=o.values.map(x=>x[0]),ys=o.values.map(x=>x[1]),xmed=median(xs),ymed=median(ys);
-  const max=Math.max(...o.values.map(x=>Math.abs(x[3])),1e-6);
-  const meanAbs=o.values.reduce((s,x)=>s+Math.abs(x[3]),0)/o.values.length;
-  const meanSig=o.values.reduce((s,x)=>s+x[3],0)/o.values.length;
-  const c=$(canvasId);
-  const fx=units[o.u]==='%'?100:1, fy=units[o.v]==='%'?100:1;
-  const xlo=Math.min(...xs)*fx, xhi=Math.max(...xs)*fx, ylo=Math.min(...ys)*fy, yhi=Math.max(...ys)*fy;
-  const {ctx,xx,yy}=scatterAxes(
-    c,
-    names[o.u]+(units[o.u]?'（'+units[o.u]+'）':''),
-    names[o.v]+(units[o.v]?'（'+units[o.v]+'）':''),
-    [Math.max(0,xlo-(xhi-xlo)*.05),xhi+(xhi-xlo)*.05],
-    [Math.max(0,ylo-(yhi-ylo)*.05),yhi+(yhi-ylo)*.05]
-  );
-  ctx.setLineDash([4,4]);ctx.strokeStyle='#62786b';ctx.lineWidth=1.2;
-  ctx.beginPath();ctx.moveTo(xx(xmed*fx),yy(ylo));ctx.lineTo(xx(xmed*fx),yy(yhi));ctx.moveTo(xx(xlo),yy(ymed*fy));ctx.lineTo(xx(xhi),yy(ymed*fy));ctx.stroke();
-  ctx.setLineDash([]);
-  const groups={'低 × 高':[],'高 × 高':[],'低 × 低':[],'高 × 低':[]};
-  for(const v of o.values){
-    circle(ctx,xx(v[0]*fx),yy(v[1]*fy),3.2+Math.sqrt(Math.abs(v[3])/max)*6.2,v[3]>=0?'#ca3958C2':'#246bb3C2','#fff');
-    groups[(v[0]>=xmed?'高':'低')+' × '+(v[1]>=ymed?'高':'低')].push(v);
-  }
-  $(statsId).innerHTML='<div>平均绝对交互<strong>'+nfmt(meanAbs,1)+'</strong></div><div>平均有符号交互<strong>'+nfmt(meanSig,1)+'</strong></div><div>正 / 负样本数<strong>'+o.values.filter(v=>v[3]>0).length+' / '+o.values.filter(v=>v[3]<0).length+'</strong></div>';
-  $(quadId).innerHTML=Object.entries(groups).map(([k,a])=>'<div class="quadcell"><div>'+k+' <small>n='+a.length+' · 平均交互 '+nfmt(a.reduce((s,v)=>s+v[3],0)/a.length,1)+'</small></div><b>'+nfmt(median(a.map(v=>v[2])))+'</b></div>').join('');
-  c.onmousemove=e=>{
-    const p=getEvent(e,c),hit=o.values.find(v=>Math.hypot(p[0]-xx(v[0]*fx),p[1]-yy(v[1]*fy))<10);
-    if(hit) tip(tipId,c,e,'<b>'+esc(hit[4])+'</b><br>人流密度：'+nfmt(hit[2])+' 人/ha<br>交互值：'+nfmt(hit[3],1));
-    else hide(tipId);
-  };
-  c.onmouseleave=()=>hide(tipId);
+// Each render owns its selectors and ranked field order, including during printing.
+function render(i,detail=''){
+ const root=document.getElementById('s'+i);
+ const $=s=>root.querySelector(s), $$=s=>Array.from(root.querySelectorAll(s));
+ const slot=i-10,day=state.studyDays[slot],mode=slot,t=day?'Y2':'Y1';
+ const sc=state.studyScales[slot],scale=Number(sc==='5km'),ix=2*day+scale;
+ const shapDay=day?'周六':'周三';
+ const rows=ranked(t,sc),id=(suffix,s=sc)=>t+'_'+s+'_'+suffix;
+function overall(){
+ const [,main,explain,next,grp]=insights[ix],lead=rows[0],buckets=Object.keys(groups).map(k=>D.groups.find(r=>r.target===t&&r.scale===sc&&r.group===k));
+ const fields=rows.map(r=>`<span class="field ${r.rank===1?'first':''}" style="--cat:${colors[r.field[0]]}"><b>${String(r.rank).padStart(2,'0')}</b><span class="code">${r.field}</span>${names[r.field]}<span class="fieldbar"><i style="width:${100*r.share/.22}%"></i></span><span class="num">${percent(r.share)}</span></span>`).join('');
+ return `<div class="overall">
+ <article class="study-panel bees"><div class="line"><h2>22 项指标的贡献排名</h2><span class="sub">每个点代表一家商场，零线右侧推高预测值，左侧拉低</span><button class="soft" data-view="all">放大原图 ↗</button></div>
+ <button class="chart" data-view="all" title="放大查看完整蜂群图"><span class="beeimg"><img alt="80 家商场的指标分布" src="${D.figures[id('all')]}"></span>${fields}</button>
+ <div class="axis">对预测人流密度的影响（人 / 公顷）</div>
+ <div class="beelegend"><div>指标值　低<span class="spectrum"></span>高</div><div class="key">B4 商业等级 ${grades.map((g,i)=>`<span style="--cat:${['#19ac8d','#ea9712','#7269b2','#555'][i]}">${g}</span>`).join('')}</div></div></article>
+ <aside class="notes"><div class="hero">${scene(ix)}<h2>${main}</h2><div class="study-big">${percent(lead.share).slice(0,-1)}<span>%</span></div><p>${explain}</p></div>
+ <div class="study-panel"><h3>${['容积率和品牌数紧随其后','前四项的贡献都超过 9%','第二到第四名相差不到 1 个百分点','周边商业场所数排第二'][ix]}</h3>${rows.slice(1,ix===2||ix===1?4:3).map(r=>metricBar(r,lead.share)).join('')}<div class="ranknote">${ix===2?'':next}</div></div>
+ <div class="study-panel"><div class="mini">把 22 项指标分成四类来看</div><div class="grouptext">${grp}</div><div class="stack">${buckets.map(r=>`<i style="--cat:${colors[r.group]};flex:${r.group_share}"></i>`).join('')}</div><div class="labelgrid">${buckets.map(r=>`<div><i style="--cat:${colors[r.group]}"></i>${r.group} ${groups[r.group]}<b>${percent(r.group_share)}</b></div>`).join('')}</div></div></aside></div>`
 }
+function gradeTable(){
+ const measures=(idx,list,s)=>list.split(' ').map(k=>{
+   const share=shares[day][grades[idx]][s][k];
+   return `<div class="measure ${share>.32?'hot':''}"><div class="barlabel"><span>${names[k]}</span><b>${percent(share)}</b></div><div class="meter"><i style="--cat:${colors[k[0]]};width:${share/.35*100}%"></i></div></div>`;
+ }).join('');
+ return `<div class="study-panel grade"><div class="hrow"><p><b>哪些指标最能解释商场的人流差异？</b>　同一行对比两个范围，条形越长，贡献越大。</p><span class="sub">80 家商场　/　4 个商业等级</span></div>
+ <table><thead><tr><th>商场等级<small>点击看原图</small></th><th>周边 1 km <small>近邻范围</small></th><th>周边 5 km <small>片区范围</small></th><th>${day?'与周三相比，哪些地方变了？':'两个范围有什么不同？'}</th></tr></thead><tbody>
+ ${gdata[day].map(([near,far,note],j)=>`<tr><th><button data-view="${keys[j]}">${landmark(j)}<span>${grades[j]} ↗<small>${j===3?14:22} 家商场</small></span></button></th><td>${measures(j,near,'1km')}</td><td>${measures(j,far,'5km')}</td><td>${note}</td></tr>`).join('')}
+ </tbody></table>
+ <div class="hrow"><div class="key">${Object.keys(groups).map(k=>`<span style="--cat:${colors[k]}">${groups[k]}</span>`).join('')}</div><span class="sub">各行使用相同比例尺，条形满格为 35%　·　只列出关键指标</span></div></div>`;
+}
+function matrix(){
+ return `<div class="study-panel study-matrix">
+ <div class="rows">${rows.map(r=>`<span>${names[r.field]}<b>${r.field}</b></span>`).join('')}</div>
+ <div class="board"><button class="heat" data-view="interaction" aria-label="放大查看原始矩阵"><img src="${D.figures[id('interaction')]}" alt="22 乘 22 交互矩阵"><i class="hlit"></i><i class="vlit"></i><i class="pin"></i></button>
+ <div class="cols">${rows.map(r=>`<span>${r.field}</span>`).join('')}</div></div>
+ <aside class="guide"><div class="mini read"></div><div class="study-pair"></div>
+ <output class="cell-value"><b></b><span>人 / 公顷</span></output>
+ <h2 class="guideTitle">什么是交互？</h2><p class="guideText"></p>
+ <div class="heatkey"></div><div class="barlabel"><span>交互弱</span><span>交互强</span></div>
+ <p>看行与列交叉的色格。红色越深，交互越强。灰色对角线只表示单项影响。</p>
+ <button class="soft" data-view="interaction">放大完整矩阵 ↗</button></aside></div>`
+}
+// The original matrix uses SHAP rank on both axes. One row or column spans 30 stage pixels.
+function bindMatrix(){
+ const values=cellValues[t+'_'+sc],indices=rows.map(r=>fields.indexOf(r.field));
+ const output=$('.cell-value b');
+ const pos=k=>rows.findIndex(r=>r.field===k),[a,b]=topPair[ix],y=pos(a),x=pos(b);
+ let last=-1,palette;
+ const image=$('.heat img');
+ function syncColor(){
+   if(!palette||last<0)return;
+   output.style.color=palette[last].color;
+   output.classList.toggle('light-cell',palette[last].light);
+ }
+ function loadColors(){
+   palette=matrixPalette(image,id('interaction'));
+   syncColor();
+ }
+ if(image.complete&&image.naturalWidth)loadColors();
+ else image.addEventListener('load',loadColors,{once:true});
+ const read=(i,j)=>{
+   if(last===i*22+j)return;
+   last=i*22+j;
+   const f=rows[i].field,g=rows[j].field;
+   output.textContent=values[indices[i]][indices[j]];
+   syncColor();
+   $('.hlit').style.top=30*i+'px';$('.vlit').style.left=30*j+'px';
+   $('.pin').style.top=30*i+'px';$('.pin').style.left=30*j+'px';
+   $$('.rows span').forEach((el,n)=>el.classList.toggle('sel',n===i));$$('.cols span').forEach((el,n)=>el.classList.toggle('sel',n===j));
+   $('.guideTitle').textContent=i===j?'为什么是灰色？':'什么是交互？';
+   $('.guideText').textContent=i===j?'横坐标和纵坐标是同一个指标。这个格子表示它单独对预测的影响。':names[f]+'不同时，'+names[g]+'对人流预测的影响也可能不同。两者之间的这种关系就叫交互。';
+   const strongest=(i===y&&j===x)||(i===x&&j===y);
+   $('.read').textContent=(strongest?'交互最强的一组':i===j?'单项影响':'当前查看的组合')+'  ·  '+range(scale);
+   $('.study-pair').innerHTML=`<div class="word"><i>${f}</i>${names[f]}</div>`+(i===j?'':`<div class="times">×</div><div class="word"><i>${g}</i>${names[g]}</div>`);
+ };
+ read(y,x);
+ $('.heat').onpointermove=e=>{
+   if(e.pointerType==='touch')return;
+   const r=e.currentTarget.getBoundingClientRect(),cell=q=>Math.max(0,Math.min(21,Math.floor(q*22/r.width)));
+   read(cell(e.clientY-r.top),cell(e.clientX-r.left));
+ };
+ $('.heat').onpointerleave=()=>read(y,x)
+}
+ const titles=[insights[ix][0],day?'周六，品牌数在四个等级都排第一（1 公里）':'周三，社区级和市级看品牌数，国际级看建筑高度',pairTitles[ix]];
+ const nav=mode===1?`<button data-view="groups" class="soft">查看四类贡献原图 ↗</button>`:
+ `<div class="choice">${[0,1].map(j=>`<button data-scale="${j}" aria-pressed="${scale===j}" class="${scale===j?'on':''}">周边 ${range(j)}</button>`).join('')}</div>`+(mode?'':'<button class="soft" data-view="dual">双图对比</button><button class="soft" data-view="bars">条形图</button>');
+ $('header').innerHTML=`<div><div class="crumb"><b><em></em><em></em><em></em></b>上海 80 家商场<i></i>${day?'周六 · 周末':'周三 · 工作日'}<i></i>${['人流密度预测','商业等级对比','人流密度预测 · 两项指标的交互'][mode]}</div><h1>${titles[mode]}</h1></div><div class="switch">${nav}</div>`;
+ if(!detail)$('.study-content').innerHTML=[overall,gradeTable,matrix][mode]();
+ const feet=['百分比表示各因素对预测的相对贡献，不能当作客流增幅。单项与类别分别计算，不能直接相加。','按等级比较时，模型去掉了商业等级本身，保留 21 项指标。国际级只有 14 家，结论仅供组内参考。','将鼠标移到色格上可查看指标名称。颜色表示交互强度，不能据此判断人流增加还是减少。'];
+ $('footer').innerHTML=`<span class="foot">${feet[mode]}</span><div class="nav" role="group" aria-label="切换日期">${['周三','周六'].map((n,j)=>`<button data-day="${j}" aria-pressed="${day===j}" class="${day===j?'on':''}">${n}</button>`).join('')}</div>
+`;
+ if(mode===2)bindMatrix();
 
-function interactionCardHtml(o,t,i,cw,ch){
-  return '<article class="interact-card">'+
-    '<div class="panel-head" style="margin-bottom:0;padding-bottom:6px"><strong>'+o.scale.replace('km',' km')+' · '+esc(names[o.u])+' × '+esc(names[o.v])+'</strong><span>80 家真实 X 值 · 红正蓝负交互</span></div>'+
-    '<div class="interact-canvas-wrap"><canvas width="'+cw+'" height="'+ch+'" id="int'+t+i+'"></canvas><div class="tooltip" id="intTip'+t+i+'"></div></div>'+
-    '<div class="interact-stats" id="intStats'+t+i+'"></div>'+
-    '<div class="tiny" style="margin-bottom:-4px">四象限实际人流密度中位数（人/公顷）</div>'+
-    '<div class="quadgrid" id="quad'+t+i+'"></div>'+
-  '</article>';
+ // Compare both ranges in the page. The existing full-resolution viewer still
+ // provides wheel zoom, dragging and a separate-window option on every figure.
+ if(detail){
+   const idx=keys.indexOf(detail),bars=detail==='bars';
+   const label=idx>=0?grades[idx]+'商场':bars?'22 项指标贡献':'全部 80 家商场';
+   $('h1').textContent=(day?'周六':'周三')+' · '+label+' · 两种范围对比';
+   $('.switch').innerHTML='<button class="soft" data-view="return">← 返回'+(mode===1?'四等级总览':'单图解读')+'</button>';
+   $('.study-content').innerHTML='<div class="comparison">'+['1km','5km'].map((s,j)=>{
+     const fk=id(idx>=0?detail:'all',s),label=range(j)+' · '+(idx>=0?grades[idx]:'全部商场');
+     const content=bars?ranked(t,s).map(r=>metricBar(r,.22)).join(''):
+        `<button data-zoom="${fk}" data-title="${shapDay} · ${label}" title="放大原图"><img src="${D.figures[fk]}" alt="${label}蜂群图"></button>`;
+     return `<article class="study-panel"><h2>周边 ${range(j)}</h2>${content}</article>`;
+   }).join('')+'</div>';
+   $('.foot').textContent=bars?'两列使用相同比例尺。百分比表示预测贡献，不能当作客流增幅。':'点击任一张原图可放大查看。按 Esc 关闭放大或返回总览。';
+ }
+ root.onclick=e=>{
+   const b=e.target.closest('button');
+   if(!b||b.hasAttribute('data-zoom'))return;
+   e.stopPropagation();
+   const {day:chosenDay,scale:chosen,view}=b.dataset;
+   if(chosenDay!==undefined){
+     if(+chosenDay===day)return;
+     state.studyDays[slot]=+chosenDay;
+     render(i,detail);
+     if(e.detail===0)root.querySelector('[data-day="'+chosenDay+'"]').focus({preventScroll:true});
+   }else if(chosen!==undefined){
+     state.studyScales[slot]=chosen==='1'?'5km':'1km';
+     render(i);
+     if(e.detail===0)root.querySelector('[data-scale="'+chosen+'"]').focus({preventScroll:true});
+   }else if(view==='all'||view==='groups'||view==='interaction'){
+     const key=view==='groups'?t+'_groups':id(view);
+     const caption=view==='groups'?'四类贡献原图':range(scale)+(view==='all'?' · 22 项指标贡献':' · 交互矩阵');
+     openZoom(D.figures[key],shapDay+' · '+caption);
+   }else if(view){
+     render(i,view==='return'?'':view);
+   }
+ };
 }
-
-function renderInteraction(t){
-  const view=state.interView[t],body=$('interBody'+t),day=t==='Y1'?'工作日':'周末',slideIdx=t==='Y1'?12:15;
-  const list=D.interactions.filter(x=>x.target===t);
-  $('interTabs'+t).querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.v===view));
-
-  if(view==='scatter'){
-    body.className='stage-body grid2';
-    body.innerHTML=list.map((o,i)=>interactionCardHtml(o,t,i,726,455)).join('');
-    list.forEach((o,i)=>drawSingleInteractionScatter(o,'int'+t+i,'intTip'+t+i,'intStats'+t+i,'quad'+t+i));
-    setFoot(slideIdx,'重点交互有符号散点（n=80）· 红色正向交互、蓝色负向交互，点面积反映交互幅度，虚线为双变量中位数；不可解释为因果。按 2–4 键查看 22×22 原始交互矩阵。');
-  }else if(view==='matrix'){
-    body.className='stage-body grid2';
-    body.innerHTML=['1km','5km'].map(sc=>{
-      const fk=t+'_'+sc+'_interaction',ttl=day+' '+sc.replace('km',' km')+' · 原始 22×22 SHAP 交互矩阵';
-      return '<article class="fig-card">'+
-        '<div class="fig-head"><div class="fig-title"><strong>'+sc.replace('km',' km')+' · 22×22 交互强度矩阵</strong><span>平均绝对交互值</span></div><div class="card-actions"><button class="mini-btn" data-iv="'+sc+'">矩阵+散点对照</button><button class="mini-btn" data-zoom="'+fk+'" data-title="'+ttl+'">放大</button></div></div>'+
-        '<div class="fig-canvas"><img src="'+D.figures[fk]+'" alt="'+ttl+'" data-zoom="'+fk+'" data-title="'+ttl+'"></div>'+
-        '<div class="fig-foot"><span>色块深浅表示平均绝对交互强度（不区分正负方向），正负关系请对照重点交互散点。</span><span class="hint">点击放大</span></div>'+
-      '</article>';
-    }).join('');
-    setFoot(slideIdx,'原始 22×22 交互矩阵 · 矩阵颜色反映平均绝对交互强度，不代表正负方向；按 3/4 键可矩阵与重点散点同屏对照。');
-  }else{
-    const sc=view,other=sc==='1km'?'5km':'1km',fk=t+'_'+sc+'_interaction',ttl=day+' '+sc.replace('km',' km')+' · 原始 22×22 SHAP 交互矩阵';
-    const idx=list.findIndex(x=>x.scale===sc), o=list[idx>=0?idx:0];
-    body.className='stage-body focus-wide';
-    body.innerHTML=
-      '<article class="fig-card">'+
-        '<div class="fig-head"><div class="fig-title"><strong>'+sc.replace('km',' km')+' · 22×22 交互矩阵（放大）</strong><span>平均绝对交互强度</span></div><div class="card-actions"><button class="mini-btn" data-iv="'+other+'">切至 '+other.replace('km',' km')+'</button><button class="mini-btn" data-zoom="'+fk+'" data-title="'+ttl+'">灯箱 / 新窗口 ↗</button></div></div>'+
-        '<div class="fig-canvas"><img src="'+D.figures[fk]+'" alt="'+ttl+'" data-zoom="'+fk+'" data-title="'+ttl+'"></div>'+
-      '</article>'+
-      interactionCardHtml(o,t,0,610,420);
-    drawSingleInteractionScatter(o,'int'+t+'0','intTip'+t+'0','intStats'+t+'0','quad'+t+'0');
-    setFoot(slideIdx,'当前为 '+sc.replace('km',' km')+' 交互矩阵与重点交互散点同屏对照视图；按 1–4 键可自由切换视图。');
-  }
+function shortcut(root,key){
+ const i=Number(root.id.slice(1));
+ if(key==='Escape'){
+   const back=root.querySelector('[data-view="return"]');
+   if(back)back.click();
+   return !!back;
+ }
+ if(!/^[1-5]$/.test(key))return false;
+ const n=Number(key),mode=i-10;
+ if(mode===1)render(i,n===1?'':keys[n-2]);
+ else if(n<=2){state.studyScales[i-10]=n===1?'1km':'5km';render(i)}
+ else if(mode===0&&n<=4)render(i,n===3?'dual':'bars');
+ return true;
 }
-for(const t of ['Y1','Y2']){
-  $('interTabs'+t).onclick=e=>{const b=e.target.closest('[data-v]');if(b){state.interView[t]=b.dataset.v;renderInteraction(t)}};
-  $('interBody'+t).addEventListener('click',e=>{const b=e.target.closest('[data-iv]');if(b){state.interView[t]=b.dataset.iv;renderInteraction(t)}});
-}
+return {render,shortcut};
+})();
 
 function renderStudy(i){
   rendered.add(i);
@@ -1158,9 +1306,7 @@ function renderStudy(i){
   else if(i>=4&&i<=7) mapFns['ABCD'[i-4]]();
   else if(i===8) foldFigure();
   else if(i===9) renderModel();
-  else if(i===10||i===13) renderShap(i===10?'Y1':'Y2');
-  else if(i===11||i===14) renderGrades(i===11?'Y1':'Y2');
-  else if(i===12||i===15) renderInteraction(i===12?'Y1':'Y2');
+  else if(i>=10&&i<=12) studyResults.render(i);
 }
 
 window.addEventListener('beforeprint',()=>{
