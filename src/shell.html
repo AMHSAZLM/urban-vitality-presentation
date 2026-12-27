@@ -1,0 +1,1614 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>何以聚人，何以留人？｜城市分析技术完整交互汇报 V1</title>
+<style>
+:root{
+  --ink:#182825;
+  --muted:#5c6d66;
+  --bg:#fbfaf6;
+  --paper:#ffffff;
+  --line:#d8e0d8;
+  --deep:#1d524c;
+  --deep-soft:#edf3ee;
+  --sci:#2d5e82;
+  --sci-soft:#f1f5f9;
+  --A:#2c799c;
+  --B:#d38f39;
+  --C:#508879;
+  --D:#88709c;
+  --red:#bd6647;
+}
+*{box-sizing:border-box}
+html,body{
+  margin:0;width:100%;height:100%;overflow:hidden;
+  background:#15201e;color:var(--ink);
+  font-family:"Noto Sans CJK SC","Microsoft YaHei","PingFang SC",Arial,sans-serif;
+}
+#viewport{position:fixed;inset:0;display:grid;place-items:center}
+#stage{
+  width:1600px;height:900px;position:absolute;left:50%;top:50%;
+  transform-origin:center;overflow:hidden;background:var(--bg);
+  box-shadow:0 20px 90px #0008;
+}
+
+/* Core Slide Frame: compact margins -> 1532 x 759+ usable chart stage */
+.slide{
+  display:none;position:absolute;inset:0;
+  padding:18px 34px 44px;
+  flex-direction:column;overflow:hidden;
+}
+.slide.active{display:flex}
+
+/* Unified Single-Band Editorial Topbar (~56px) */
+.topbar{
+  display:flex;align-items:flex-end;justify-content:space-between;gap:18px;
+  padding-bottom:10px;border-bottom:1px solid var(--line);
+  flex:none;
+}
+.title-cluster{min-width:0;display:flex;flex-direction:column;gap:3px;flex:1}
+.kicker-row{
+  display:flex;align-items:center;gap:10px;flex-wrap:nowrap;
+  font-size:12px;font-weight:700;letter-spacing:.1em;color:var(--deep);
+}
+.kicker-pill{
+  background:var(--deep);color:#fff;padding:2px 7px;border-radius:2px;
+  letter-spacing:.05em;font-size:11.5px;white-space:nowrap;
+}
+.kicker-legend{
+  display:inline-flex;align-items:center;gap:10px;
+  font-weight:500;letter-spacing:0;color:var(--muted);font-size:12px;white-space:nowrap;
+}
+.kicker-legend i{
+  display:inline-block;width:9px;height:9px;border-radius:2px;
+  margin-right:4px;vertical-align:-1px;
+}
+.h1-row{display:flex;align-items:baseline;gap:14px;min-width:0}
+h1,h2,h3,p{margin:0}
+.h1-row h1{
+  font-size:32px;line-height:1.15;letter-spacing:-.035em;font-weight:760;
+  white-space:nowrap;flex:none;
+}
+.h1-row .sub{
+  font-size:15px;color:var(--muted);line-height:1.3;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;
+}
+h2{font-size:20px;line-height:1.25;letter-spacing:-.02em}
+h3{font-size:16px;line-height:1.3}
+
+/* Segmented Tabs integrated in topbar */
+.tabs{
+  display:inline-flex;align-items:center;gap:4px;
+  background:#eef2ec;border:1px solid #d2ddd3;border-radius:4px;padding:3px;
+  flex:none;
+}
+.tab{
+  border:0;background:transparent;color:#354a43;
+  padding:6px 10px;font-size:13px;font-weight:600;border-radius:3px;
+  cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;
+  transition:background .12s,color .12s;
+}
+.tab:hover{background:#e1eae2}
+.tab.active{background:var(--deep);color:#fff;box-shadow:0 1px 3px #0002}
+.tab kbd{
+  font-family:inherit;font-size:11px;font-weight:700;
+  padding:1px 5px;border-radius:2px;
+  background:#ffffffb8;color:#395249;border:1px solid #c7d5c9;
+}
+.tab.active kbd{background:#ffffff24;color:#e7f2ec;border-color:#ffffff40}
+
+/* Main Stage Body */
+.stage-body{
+  flex:1;min-height:0;margin-top:10px;
+  display:flex;flex-direction:column;gap:10px;
+}
+.stage-body.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.stage-body.focus{display:grid;grid-template-columns:1.06fr .94fr;gap:16px}
+.stage-body.focus-wide{display:grid;grid-template-columns:1.15fr .85fr;gap:16px}
+
+/* Bottom Footnote & Slim Controls (strict non-overlapping horizontal split) */
+.footnote{
+  position:absolute;left:34px;right:374px;bottom:13px;height:20px;line-height:20px;
+  font-size:12.5px;color:#6f7e77;letter-spacing:.01em;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+#controls{
+  position:absolute;bottom:9px;right:34px;height:28px;
+  display:flex;align-items:center;gap:6px;z-index:12;
+}
+.navbtn{
+  border:1px solid #c2cec4;background:#fafaf4;border-radius:3px;color:var(--ink);
+  padding:4px 10px;font-size:12.5px;cursor:pointer;line-height:1.3;
+  box-shadow:0 1px 2px #0001;
+}
+.navbtn:hover,.navbtn:focus-visible{background:#dce9df}
+.navbtn:disabled{opacity:.35;cursor:default}
+#pageNum{
+  font-variant-numeric:tabular-nums;font-size:12.5px;color:var(--muted);
+  min-width:46px;text-align:center;
+}
+.progress{
+  height:3px;position:absolute;bottom:0;left:0;background:var(--deep);
+  transition:width .15s;z-index:13;
+}
+
+/* Common Typography & Controls */
+button,select,input{font:inherit}
+button{cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--deep);outline-offset:2px}
+.eyebrow{font-size:12.5px;font-weight:700;color:var(--muted);letter-spacing:.08em;margin-bottom:4px}
+.big{font-size:62px;font-variant-numeric:tabular-nums;font-weight:760;letter-spacing:-.05em;line-height:1.02;color:var(--deep)}
+.big.med{font-size:46px}
+.big.small{font-size:36px}
+.label{font-size:14.5px;color:var(--muted);margin-top:3px}
+.tiny{font-size:12.5px;color:var(--muted);line-height:1.4}
+.tag{
+  font-size:13px;padding:3px 8px;border:1px solid #c5d3c6;border-radius:2px;
+  background:#f6f8f2;color:var(--deep);display:inline-block;margin:2px 4px 2px 0;
+}
+.chips{display:flex;gap:5px;flex-wrap:wrap}
+.chip{
+  background:#fff;border:1px solid #ccd7cd;padding:5px 9px;font-size:13.5px;
+  border-radius:3px;color:var(--ink);line-height:1.25;
+}
+.chip:hover{background:#edf4ee}
+.chip.sel{background:var(--deep);color:#fff;border-color:var(--deep)}
+.mini-btn{
+  border:1px solid #c8d5ca;background:#fff;color:#27443d;
+  border-radius:3px;padding:3px 8px;font-size:12px;font-weight:600;
+  cursor:pointer;white-space:nowrap;
+}
+.mini-btn:hover{background:#e7f0ea;border-color:#9db7a6}
+select,input{
+  border:1px solid #c5cfc5;background:#fff;color:var(--ink);
+  border-radius:3px;font-size:14px;min-width:0;padding:6px 9px;
+}
+
+/* Panels & Cards */
+.panel{
+  background:var(--paper);border:1px solid var(--line);border-radius:4px;
+  padding:14px 16px;min-width:0;min-height:0;display:flex;flex-direction:column;
+}
+.panel.accent{border-top:2.5px solid var(--deep)}
+.panel.sci{border-top:2.5px solid var(--sci)}
+.panel-head{
+  display:flex;align-items:baseline;justify-content:space-between;gap:10px;
+  padding-bottom:8px;margin-bottom:8px;border-bottom:1px solid #e7ede7;flex:none;
+}
+.panel-head strong,.panel-head h2{font-size:17px;font-weight:720;letter-spacing:-.015em}
+.panel-head span{font-size:12.5px;color:var(--muted)}
+.note{
+  border-left:3.5px solid var(--deep);background:var(--deep-soft);
+  padding:9px 13px;font-size:14.5px;line-height:1.45;color:#284038;flex:none;
+}
+.note strong,.note b{color:var(--deep)}
+.note.sci{background:var(--sci-soft);border-color:var(--sci);color:#2c4252}
+.note.sci strong,.note.sci b{color:#1b3b52}
+
+/* Cover (P1) */
+.cover{padding:24px 40px 46px;background:#f3f5ed}
+.cover-grid{
+  flex:1;min-height:0;
+  display:grid;grid-template-columns:560px 1fr;gap:30px;align-items:stretch;
+}
+.cover-left{display:flex;flex-direction:column;justify-content:center;padding-right:10px}
+.cover-kicker{font-size:14px;font-weight:700;letter-spacing:.16em;color:var(--deep);text-transform:uppercase;margin-bottom:16px}
+.cover h1{font-size:88px;line-height:1.08;font-weight:780;letter-spacing:-.065em}
+.cover .subtitle{font-size:24px;line-height:1.48;margin-top:22px;color:#41615a}
+.cover .cover-meta{
+  margin-top:44px;border-top:1px solid #9aada1;padding-top:18px;
+  font-size:16.5px;color:#4d6458;line-height:1.65;
+}
+.cover-map{
+  background:#e7eee3;border:1px solid #bfcfbd;border-radius:4px;
+  position:relative;overflow:hidden;min-height:0;
+}
+.cover-map canvas{width:100%;height:100%;display:block}
+.cover-badge{
+  position:absolute;left:18px;bottom:18px;
+  background:#f7faf3eb;border:1px solid #d1ddd0;border-radius:3px;
+  padding:10px 14px;
+}
+
+/* P2 Similarity Matrix */
+.p2-grid{display:grid;grid-template-columns:1020px 1fr;gap:16px;flex:1;min-height:0}
+.heatwrap{
+  flex:1;min-height:0;display:flex;align-items:center;gap:14px;
+}
+#heat{
+  image-rendering:pixelated;width:668px;height:668px;flex:none;
+  border:1px solid #cfd6ca;cursor:crosshair;
+}
+.heat-side{
+  width:28px;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;font-size:12.5px;color:var(--muted);gap:6px;flex:none;
+}
+.heatbar{height:580px;width:13px;border-radius:1px;background:linear-gradient(#165744,#72ad83,#f2f2da)}
+.heat-info-col{
+  flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:12px;
+  padding:0 4px;
+}
+.p2-right{display:flex;flex-direction:column;gap:12px;min-height:0}
+.hist-card{
+  background:var(--paper);border:1px solid var(--line);border-radius:4px;
+  padding:12px 16px;flex:1;min-height:0;display:flex;flex-direction:column;
+}
+.hist-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex:none}
+.hist-svg-box{flex:1;min-height:0;margin-top:6px}
+svg.chart{display:block;width:100%;height:100%;overflow:visible}
+
+/* P3 Brand Top 20 & Map */
+.p3-grid{display:grid;grid-template-columns:530px 1fr;gap:16px;flex:1;min-height:0}
+#brandBars{
+  flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-between;
+}
+.brand-row{
+  display:grid;grid-template-columns:24px 128px 1fr 50px;gap:8px;align-items:center;
+  border:0;text-align:left;width:100%;padding:4px 6px;border-radius:3px;
+  font-size:14px;background:transparent;color:var(--ink);
+}
+.brand-row:hover{background:#f1f5ef}
+.brand-row.sel{background:#e4efe5}
+.brand-row .rk{color:#7d8e82;font-variant-numeric:tabular-nums;font-size:13px}
+.brand-row b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:650}
+.brand-row .btrack{height:11px;background:#e8ede7;border-radius:2px;overflow:hidden}
+.brand-row .btrack i{display:block;height:100%;border-radius:2px}
+.brand-row .bpct{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.brand-foot{
+  flex:none;display:flex;align-items:center;justify-content:space-between;gap:18px;
+  padding:10px 4px 2px;border-top:1px solid #e7ede7;margin-top:8px;
+}
+
+/* P4 Dwell vs Visit */
+.p4-grid{display:grid;grid-template-columns:1116px 1fr;gap:18px;flex:1;min-height:0}
+.p4-right{display:flex;flex-direction:column;justify-content:space-between;gap:12px;min-height:0}
+.kpi-card{
+  background:var(--paper);border:1px solid var(--line);border-left:3.5px solid var(--deep);
+  border-radius:4px;padding:14px 18px;
+}
+.kpi-card.warn{border-left-color:var(--red)}
+
+/* P5-P8 Enlarged Map Exploration (1116 x 759 map + 400 x 759 control rail) */
+.maplayout{
+  display:grid;grid-template-columns:1116px 1fr;gap:16px;
+  flex:1;min-height:0;
+}
+.mapbox{
+  position:relative;background:#f0f4ed;border:1px solid #d5dfd4;
+  overflow:hidden;border-radius:4px;min-height:0;
+}
+.mapcanvas{width:100%;height:100%;display:block}
+.maptop{position:absolute;top:12px;left:12px;display:flex;gap:6px;z-index:2}
+.mapkey{
+  position:absolute;bottom:12px;left:12px;background:#ffffffed;
+  border:1px solid #d7e1d7;box-shadow:0 1px 6px #0001;
+  padding:8px 11px;font-size:13px;color:var(--ink);border-radius:3px;max-width:320px;
+}
+.mapkey .ramp{width:176px;height:8px;border-radius:1px;margin:5px 0;background:linear-gradient(90deg,#e2efe4,#235a49)}
+.mapkey .ends{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.tooltip{
+  position:absolute;pointer-events:none;z-index:6;
+  background:#173b36;color:#fff;padding:8px 11px;font-size:13.5px;
+  line-height:1.45;border-radius:3px;max-width:260px;display:none;
+  box-shadow:0 2px 10px #0004;
+}
+.mapright{
+  display:flex;flex-direction:column;gap:9px;min-width:0;min-height:0;
+}
+.map-block{
+  background:var(--paper);border:1px solid var(--line);border-radius:4px;
+  padding:10px 12px;flex:none;
+}
+.metrichead{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.metrichead strong{font-size:15px}
+.distribution{display:flex;align-items:flex-end;gap:2px;height:42px;padding:3px 0}
+.distribution b{flex:1;display:block;background:#8fb09c;border-radius:1px 1px 0 0}
+.selected{
+  background:var(--paper);border:1px solid var(--line);border-top:2.5px solid var(--deep);
+  border-radius:4px;padding:12px 14px;flex:1;min-height:0;
+  display:flex;flex-direction:column;gap:6px;overflow:hidden;
+}
+.selected h3{font-size:18px;line-height:1.25}
+.selected .big{font-size:38px;line-height:1.08;margin-top:2px}
+.selected p{font-size:13.5px;line-height:1.45}
+.mixbar{display:flex;height:14px;border-radius:2px;overflow:hidden;margin:2px 0}
+.mix-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;font-size:12px;color:#4a5d55}
+.pair{display:flex;gap:6px;align-items:center}
+.pair select{flex:1;min-width:0;padding:5px 8px;font-size:13px}
+.pair button{white-space:nowrap;flex:none}
+.pair-box{
+  background:#f4f7f2;border:1px solid #dce5dc;border-radius:3px;
+  padding:7px 9px;font-size:12.5px;line-height:1.4;color:#2e453d;
+}
+.poi-pill{
+  display:inline-flex;align-items:center;gap:6px;
+  background:#eef4f8;border:1px solid #cedee8;color:#204764;
+  border-radius:3px;padding:5px 9px;font-size:13px;font-weight:600;
+}
+
+/* P9 Method & Spatial Fold Comparison */
+.method-steps{
+  display:grid;grid-template-columns:1.15fr .82fr 1.15fr .88fr;gap:20px;flex:none;
+}
+.method-steps .step{
+  padding:10px 13px;background:var(--paper);
+  border:1px solid #cdd6de;border-top:3px solid var(--sci);
+  border-radius:4px;position:relative;
+}
+.method-steps .step:not(:last-child):after{
+  content:"→";font-size:19px;color:#55768e;
+  position:absolute;right:-17px;top:50%;transform:translateY(-50%);
+}
+.method-steps .step:last-child{background:#f0f5f8}
+.method-steps .step h3{font-size:17px;color:#244761;margin-bottom:5px}
+.method-steps .step p{font-size:13.5px;line-height:1.4}
+.method-steps .step .tag{font-size:12px;padding:2px 6px}
+.method-steps .step .big{font-size:32px;color:#2b5579;letter-spacing:-.04em}
+#foldComparison{
+  flex:1;min-height:0;background:var(--paper);
+  border:1px solid #cdd6de;border-radius:4px;padding:6px 12px;
+  display:flex;align-items:center;justify-content:center;
+}
+#foldComparison svg{width:100%;height:100%;display:block}
+
+/* P10 Model Choice & R² Matrix */
+.p10-main{
+  flex:1;min-height:0;display:grid;gap:14px;
+}
+.p10-main.one{grid-template-columns:1fr}
+.p10-main.two{grid-template-columns:1fr 1fr}
+.p10-main.split{grid-template-columns:1.04fr .96fr}
+.p10-kpis{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:14px;flex:none;
+}
+.p10-kpi{
+  background:var(--paper);border:1px solid var(--line);border-top:2.5px solid var(--deep);
+  border-radius:4px;padding:10px 14px;display:flex;align-items:center;gap:14px;
+}
+.p10-kpi.warn{border-top-color:var(--red)}
+.p10-kpi .big{font-size:36px;flex:none}
+.matrix{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-numeric:tabular-nums}
+.matrix.compact{font-size:13px}
+.matrix td,.matrix th{padding:11px 5px;text-align:center;border:2.5px solid var(--paper)}
+.matrix.compact td,.matrix.compact th{padding:7px 4px}
+.matrix th{font-weight:650;color:#4f645b;background:#f7f9f6}
+.matrix th:first-child,.matrix td:first-child{text-align:left;background:none;white-space:nowrap;padding-left:6px}
+.matrix td{font-weight:650;min-width:52px}
+.matrix.compact td{min-width:44px}
+.matrix .best{box-shadow:inset 0 0 0 2px #1d524c}
+.matrix .cat{border-right:2.5px solid #b48646;border-left:2.5px solid #b48646}
+
+/* P11-P16 Enlarged Scientific Figure Cards (exact approved P11 grammar) */
+.fig-card{
+  background:var(--paper);
+  border:1px solid var(--line);border-top:2.5px solid var(--sci);
+  border-radius:4px;display:flex;flex-direction:column;
+  min-height:0;min-width:0;overflow:hidden;
+}
+.fig-head{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:7px 12px;border-bottom:1px solid #e6ece7;background:#fafbf8;flex:none;
+}
+.fig-title{display:flex;align-items:baseline;gap:8px;white-space:nowrap}
+.fig-title strong{font-size:16px;color:var(--ink);letter-spacing:-.01em}
+.fig-title span{font-size:12.5px;color:var(--muted)}
+.mini-strip{
+  flex:1;max-width:340px;height:22px;display:flex;border-radius:2px;overflow:hidden;
+  border:1px solid #fff;box-shadow:inset 0 0 0 1px #0000000d;
+}
+.mini-strip span{
+  display:flex;align-items:center;justify-content:center;
+  color:#fff;font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums;
+  white-space:nowrap;overflow:hidden;container-type:inline-size;
+}
+/* 保持色段按贡献率等比绘制，仅让窄段的标签随可用宽度缩小。 */
+.mini-strip span>i{font-style:normal;font-size:min(11.5px,24cqi);flex:none}
+.card-actions{display:flex;align-items:center;gap:5px;flex:none}
+.fig-canvas{
+  flex:1;min-height:0;padding:4px 8px;
+  display:flex;align-items:center;justify-content:center;
+  position:relative;background:#fff;
+}
+.fig-canvas img{
+  display:block;max-width:100%;max-height:100%;width:auto;height:100%;
+  object-fit:contain;cursor:zoom-in;
+}
+.fig-canvas.wide-img img{width:100%;height:100%;object-fit:contain}
+.fig-foot{
+  flex:none;padding:7px 12px;
+  background:var(--sci-soft);border-top:1px solid #dfe7ef;
+  border-left:3.5px solid var(--sci);
+  font-size:13.5px;line-height:1.35;color:#2c4252;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
+.fig-foot b{color:#1b3b52}
+.fig-foot .hint{font-size:12px;color:#5c7282;white-space:nowrap}
+
+/* Companion Right Panel & Dual Bars View */
+.companion,.bars-card{
+  background:var(--paper);
+  border:1px solid var(--line);border-top:2.5px solid var(--deep);
+  border-radius:4px;padding:12px 16px;
+  display:flex;flex-direction:column;gap:9px;min-height:0;min-width:0;overflow:hidden;
+}
+.comp-head{
+  display:flex;align-items:baseline;justify-content:space-between;
+  border-bottom:1px solid #e7ede7;padding-bottom:7px;flex:none;
+}
+.comp-head h2{font-size:18px;letter-spacing:-.02em}
+.comp-head span{font-size:12.5px;color:var(--muted)}
+.group-big{display:flex;height:28px;border-radius:3px;overflow:hidden;flex:none}
+.group-big span{
+  display:grid;place-items:center;color:#fff;font-size:12.5px;font-weight:700;
+  font-variant-numeric:tabular-nums;white-space:nowrap;padding:0 4px;
+}
+.comp-note{
+  background:var(--deep-soft);border-left:3.5px solid var(--deep);
+  padding:8px 11px;font-size:13.5px;line-height:1.42;color:#274038;flex:none;
+}
+.comp-note strong{color:var(--deep)}
+.bars-wrap{
+  flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-between;
+  padding:2px 0;
+}
+.shap-row{
+  display:grid;grid-template-columns:192px 1fr 48px;gap:8px;align-items:center;
+  font-size:12.5px;line-height:1.15;
+}
+.shap-row .fname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shap-row .fname b{display:inline-block;width:24px;font-variant-numeric:tabular-nums}
+.shap-row .track{height:9px;background:#eceff2;border-radius:2px;overflow:hidden}
+.shap-row .fill{height:100%;border-radius:2px}
+.shap-row .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;color:#30433d}
+
+/* P12/P15 Grade Quick Strip below enlarged summary figure */
+.grade-strip{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:10px;flex:none;
+}
+.grade-card{
+  background:var(--paper);border:1px solid var(--line);border-radius:4px;
+  padding:8px 11px;text-align:left;cursor:pointer;
+  transition:border-color .12s,background .12s;
+}
+.grade-card:hover{border-color:var(--deep);background:#f5f9f5}
+.grade-card-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px}
+.grade-card-top strong{font-size:14.5px;color:var(--ink)}
+.grade-card-top span{font-size:12px;color:var(--muted)}
+.grade-mini-bars{display:flex;flex-direction:column;gap:4px}
+.grade-bar-line{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted)}
+.grade-bar-line .gs{width:32px;flex:none;font-weight:600}
+.grade-bar-line .gtrack{flex:1;height:13px;display:flex;border-radius:2px;overflow:hidden}
+.grade-bar-line .gtrack i{display:block;height:100%}
+.grade-bar-line .gtop{width:64px;text-align:right;font-variant-numeric:tabular-nums;font-weight:700;color:var(--ink);flex:none}
+
+/* P13/P16 Enlarged Interaction Scatter Panel */
+.interact-card{
+  background:var(--paper);border:1px solid var(--line);border-top:2.5px solid var(--deep);
+  border-radius:4px;padding:10px 14px;
+  display:flex;flex-direction:column;gap:8px;min-height:0;min-width:0;overflow:hidden;
+}
+.interact-canvas-wrap{
+  flex:1;min-height:0;position:relative;border:1px solid #e1e7e1;border-radius:3px;background:#fff;
+}
+.interact-canvas-wrap canvas{width:100%;height:100%;display:block}
+.interact-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;flex:none}
+.interact-stats div{
+  border-left:2.5px solid #cbd7cc;background:#f8faf7;
+  padding:4px 9px;font-size:12px;color:var(--muted);
+}
+.interact-stats strong{display:block;font-size:20px;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.2}
+.quadgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;flex:none}
+.quadcell{
+  background:#f5f8f6;border:1px solid #d9e2da;border-radius:3px;
+  padding:6px 10px;font-size:13px;line-height:1.3;
+  display:flex;justify-content:space-between;align-items:center;
+}
+.quadcell b{font-size:18px;font-variant-numeric:tabular-nums;color:var(--deep)}
+.quadcell small{display:block;color:var(--muted);font-size:11.5px}
+
+/* P17 Conclusion */
+.p17-body{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-between;padding:12px 0 4px}
+.hero-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.summarybox{
+  background:var(--paper);border:1px solid var(--line);border-top:3.5px solid var(--deep);
+  border-radius:4px;padding:26px 24px;
+}
+.summarybox h2{font-size:25px;margin:14px 0 10px}
+.summarybox p{font-size:18px;line-height:1.58;color:#33453f}
+.summarybox .big{font-size:68px}
+.endline{
+  background:#e4efe3;border:1px solid #c7dac7;border-radius:4px;
+  padding:22px 26px;display:flex;align-items:center;gap:28px;
+}
+.endline b{font-size:23px;color:var(--deep);white-space:nowrap}
+.endline p{font-size:17.5px;line-height:1.55;color:#273e37}
+
+/* Modals: TOC, Figure Zoom Lightbox, Brand Detail Drawer */
+#toc,#brandModal{
+  display:none;position:absolute;z-index:30;inset:0;
+  background:#142622d9;align-items:center;justify-content:center;
+}
+#toc.open,#brandModal.open{display:flex}
+.modal-card{
+  background:var(--paper);border-radius:6px;padding:24px 28px;
+  width:1020px;max-height:800px;display:flex;flex-direction:column;gap:14px;
+  box-shadow:0 16px 60px #0006;
+}
+.modal-head{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:10px}
+.toc-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;overflow:auto}
+.toc-item{
+  border:1px solid transparent;background:#f4f6ef;text-align:left;
+  padding:10px 13px;font-size:15px;border-radius:3px;cursor:pointer;
+  display:flex;align-items:center;gap:10px;
+}
+.toc-item:hover{background:#dce9df}
+.toc-item.cur{background:var(--deep);color:#fff}
+.toc-item .tnum{font-variant-numeric:tabular-nums;font-weight:700;opacity:.75}
+.brand-modal-controls{display:flex;gap:10px;align-items:center}
+.brand-modal-grid{
+  flex:1;min-height:0;overflow:auto;
+  display:flex;flex-wrap:wrap;align-content:flex-start;gap:6px;
+  padding:10px;background:#f8faf6;border:1px solid var(--line);border-radius:4px;
+  max-height:540px;
+}
+.brand-chip{
+  font-size:13px;background:#fff;border:1px solid #d5dfd5;border-radius:3px;
+  padding:5px 9px;color:var(--ink);
+}
+.brand-chip small{color:var(--muted);margin-left:5px;font-size:11.5px}
+
+#figureZoom{
+  display:none;position:absolute;inset:0;z-index:50;
+  background:#11202ee8;flex-direction:column;padding:14px 20px;
+}
+#figureZoom.open{display:flex}
+.zoom-toolbar{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  color:#e4eef5;padding-bottom:10px;flex:none;
+}
+.zoom-toolbar .ztitle{font-size:15px;font-weight:600}
+.zoom-actions{display:flex;align-items:center;gap:8px}
+.zbtn{
+  border:1px solid #ffffff38;background:#ffffff18;color:#fff;
+  padding:5px 11px;border-radius:3px;font-size:13px;cursor:pointer;
+}
+.zbtn:hover{background:#ffffff2e}
+.zbtn.primary{background:#2c799c;border-color:#4b99bd}
+.zoom-canvas{
+  flex:1;min-height:0;overflow:hidden;position:relative;
+  display:flex;align-items:center;justify-content:center;
+  background:#ffffff0a;border:1px solid #ffffff1a;border-radius:4px;
+  cursor:grab;
+}
+.zoom-canvas.dragging{cursor:grabbing}
+.zoom-canvas img{
+  max-height:96%;max-width:96%;object-fit:contain;background:#fff;
+  border-radius:2px;box-shadow:0 8px 36px #0006;
+  transform-origin:center center;transition:transform .08s ease-out;
+  user-select:none;-webkit-user-drag:none;
+}
+
+
+/* 前置专属样式。共享排版、按钮与图例仍使用研究主体基准。 */
+html,body,button,select,input,kbd,svg,text{font-variant-numeric:tabular-nums}
+.pre-slide{--sand:#faf4ec;font-size:16px;line-height:1.55}
+.pre-slide .topbar,.pre-slide .kicker-row{line-height:normal}
+
+.pre-slide [hidden]{display:none!important}
+.pre-slide button:where(:not(.tab)){background:none;color:inherit;border:0;text-align:inherit;padding:0;border-radius:3px}
+.pre-slide :focus-visible{outline:2px solid var(--B);outline-offset:-3px}
+.pre-slide img,.pre-slide svg{display:block}
+.pre-slide img{object-fit:cover;width:100%;height:100%}
+.pre-slide svg{width:100%;fill:none;stroke:currentColor;stroke-linejoin:round;stroke-linecap:round}
+.pre-slide svg text{stroke:none;fill:currentColor;font-size:16px}
+.pre-slide strong,.pre-slide b{font-weight:700}
+.pre-slide strong{color:var(--deep)}
+.pre-slide em{color:var(--red);font-style:normal;font-weight:700}
+.pre-slide .row,.pre-slide .kicker{display:flex;justify-content:space-between;align-items:center}
+.pre-slide .kicker{color:var(--deep);font-weight:700}
+.pre-slide .kicker span{font-weight:500;color:var(--muted)}
+.pre-slide .topbar{margin-bottom:10px}
+.pre-slide .topbar .h1-row{flex-direction:column;align-items:flex-start;gap:4px}
+.pre-slide .topbar .h1-row h1{line-height:1.15;white-space:normal}
+.pre-slide .topbar .h1-row .sub{white-space:normal;overflow:visible;text-overflow:clip}
+.pre-slide .kicker-pill,.pre-slide .pre-tag,.pre-slide .pre-chip,.pre-slide .hero span{border-radius:3px}
+.pre-slide h2{font-size:23px;line-height:1.35;font-weight:720}
+.pre-slide h3{font-size:19px;line-height:1.35;font-weight:700}
+.pre-slide .presets{display:flex;align-items:center;font-size:15px}
+.pre-slide .presets button:hover{color:var(--deep);background:var(--deep-soft)}
+.pre-slide .cols{display:grid;gap:20px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.pre-slide .pre-panel,.pre-slide .photo{border:1px solid var(--line);background:var(--paper)}
+.pre-slide .photo,.pre-slide .compare img{cursor:zoom-in}
+.pre-slide .photo:hover{border-color:var(--deep)}
+.pre-slide .pre-bar{height:55px;background:var(--deep-soft);display:flex;align-items:center;justify-content:center;gap:18px;font-size:17px;line-height:1.4;color:var(--deep);font-weight:bold;margin-top:15px}
+.pre-slide .pre-bar:before{content:'';display:block;height:19px;width:3px;background:var(--red)}
+.pre-slide .scene{flex:1;min-height:0;position:relative;outline:1px solid var(--line);outline-offset:-1px}
+.pre-slide .scene svg{height:100%}
+.pre-slide .party{position:absolute;top:24px;left:32px}
+.pre-slide .party.inside{right:32px;left:auto;text-align:right}
+.pre-slide .party small,.pre-slide .eyebrow{display:block;color:var(--deep);font-size:12.5px;letter-spacing:.08em;font-weight:bold;margin-bottom:5px}
+.pre-slide .inside small{color:#965238}
+.pre-slide .party h2{font-size:24px}
+.pre-slide .wallLabel{position:absolute;left:50%;top:20px;transform:translateX(-50%);padding:7px 15px;background:var(--red);color:white;font-weight:bold}
+.pre-slide .blind{position:absolute;top:69px;font-size:17px;font-weight:700;color:#944328;border-bottom:1px solid var(--red);padding:6px 10px}
+.pre-slide .blind.out{right:calc(50% + 54px)}
+.pre-slide .blind.in{left:calc(50% + 54px)}
+.pre-slide .problem .blind{background:var(--red);color:white}
+.pre-slide .problem .built{opacity:.45}
+.pre-slide .problem .gaze{opacity:1}
+.pre-slide .gaze{opacity:.52}
+.pre-slide .built,.pre-slide .gaze,.pre-slide .blind{transition:.25s}
+.pre-slide .subline{height:52px;color:var(--deep);font-weight:bold;letter-spacing:.5px}
+.pre-slide .subline span{font-size:16px;color:var(--muted);font-weight:400}
+.pre-slide .costs{grid-template-columns:repeat(3,1fr);gap:16px}
+.pre-slide .costs button{display:grid;grid-template-columns:200px 1fr;height:184px;align-items:center;gap:17px}
+.pre-slide .costs img{height:182px}
+.pre-slide .costs h3{font-size:20px;margin-bottom:9px}
+.pre-slide .costs p{font-size:16px;color:#475950;line-height:1.6}
+.pre-slide .perspective{flex:1;min-height:0;grid-template-columns:42fr 58fr}
+.pre-slide .reverse{grid-template-columns:58fr 42fr}
+.pre-slide .cut{display:grid;grid-template-columns:61fr 39fr;background:var(--deep-soft)}
+.pre-slide .reverse .cut{grid-template-columns:39fr 61fr;background:var(--sand)}
+.pre-slide .cut>div{padding:29px 22px;display:flex;flex-direction:column}
+.pre-slide .visible{color:var(--deep)}
+.pre-slide .reverse .visible{color:#754d32}
+.pre-slide .cut svg{height:287px;margin:auto 0}
+.pre-slide .cut h2{font-size:24px}
+.pre-slide .cut small{font-size:17px;margin-bottom:6px}
+.pre-slide .cut p{font-size:17px;padding:12px 0;border-top:1px solid #859b915c}
+.pre-slide .unknown{background:#203633;color:#fff;border-left:3px dashed var(--red)}
+.pre-slide .unknown svg{color:#c3d5ce}
+.pre-slide .reverse .unknown{background:#e2e6e3;color:#445953;border-left:none;border-right:3px dashed var(--red)}
+.pre-slide .reverse .unknown svg{color:#7d938a}
+.pre-slide .issues{display:grid;gap:14px;grid-template-rows:repeat(3,1fr)}
+.pre-slide .reverse .issues{grid-template-rows:0.68fr 1fr 1fr}
+.pre-slide .issue{display:grid;grid-template-columns:54px 1fr;gap:8px;padding:15px 24px;align-content:center}
+.pre-slide .issue>em{font-size:24px;font-weight:600;line-height:1.2;font-style:normal}
+.pre-slide .issue h3{font-size:20px}
+.pre-slide .issue p{margin-top:9px;line-height:1.55;font-size:17px;color:#495c55}
+.pre-slide .pre-pair{display:grid;grid-template-columns:1fr 58px 1fr;align-items:center;margin-top:10px;background:#f1f5f2;padding:6px 14px;font-size:17px;font-weight:bold;color:var(--deep)}
+.pre-slide .pre-pair span{display:flex;align-items:center;justify-content:space-between}
+.pre-slide .pre-pair svg{width:108px}
+.pre-slide .pre-pair i{text-align:center;font-size:15px;font-weight:600;line-height:1.2;font-style:normal;color:var(--muted)}
+.pre-slide .case{display:flex;flex-direction:column}
+.pre-slide .case h2{font-size:24px}
+.pre-slide .case>.row{padding:0 16px;height:54px}
+.pre-slide .case .row span{color:var(--muted);font-size:17px}
+.pre-slide .compare{position:relative;flex:1;min-height:0;--split:52%;background:#d5dcd6;user-select:none;touch-action:none}
+.pre-slide .compare img,.pre-slide .exposure{position:absolute;inset:0;width:100%;height:100%}
+.pre-slide .compare img:first-child{z-index:1;clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+.pre-slide .exposure{pointer-events:none;z-index:2}
+.pre-slide .pre-tag{position:absolute;top:12px;background:#152722ed;color:white;padding:5px 9px;font-size:15px;left:12px}
+.pre-slide .pre-tag.after{left:auto;right:12px;background:#1d524cef}
+.pre-slide .thumb{position:absolute;left:clamp(28px,var(--split),100% - 28px);height:100%;top:0;width:56px;transform:translateX(-50%);cursor:ew-resize;z-index:3}
+.pre-slide .thumb:after{content:'‹　›';display:grid;place-items:center;white-space:nowrap;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:21px;font-weight:600;line-height:1.2;font-style:normal;color:white;background:var(--deep);width:50px;height:38px;border:2px solid white;border-radius:3px}
+.pre-slide .thumb:focus-visible:after{outline:3px solid var(--B)}
+.pre-slide .exposure:before{content:'';position:absolute;inset:0 auto 0 var(--split);width:3px;background:white;transform:translateX(-50%)}
+.pre-slide .presets{gap:6px;padding:6px 14px;border-bottom:1px solid var(--line);height:45px}
+.pre-slide .presets button{padding:3px 11px;color:var(--deep);line-height:22px}
+.pre-slide .presets [aria-pressed=true]{background:var(--deep-soft);font-weight:bold}
+.pre-slide .presets button:last-child{margin-left:auto;display:flex;align-items:center;gap:7px}
+.pre-slide .presets svg{width:17px}
+.pre-slide .dx{display:grid;grid-template-columns:131px 1fr;margin:0 17px;align-content:center;height:180px;gap:8px 0;font-size:16.5px;line-height:1.46}
+.pre-slide .dx b{color:var(--deep)}
+.pre-slide .dx b:nth-of-type(2){color:#a24e34}
+.pre-slide .dx span{color:#384a45}
+.pre-slide#pre06 .pre-bar{font-size:16px}
+.pre-slide .wall{display:grid;flex:1;min-height:0;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(2,minmax(0,1fr));gap:14px}
+.pre-slide .tile{display:flex;flex-direction:column;position:relative;min-height:0}
+.pre-slide .tile img{flex:1;min-height:0;height:0}
+.pre-slide .tile .pre-tag{top:12px;left:12px;font-size:14px}
+.pre-slide .tile h3{font-size:20px;line-height:26px;margin:8px 14px 4px}
+.pre-slide .tile h3 em{font-size:16px;font-weight:600;line-height:1.2;font-style:normal;margin-right:10px}
+.pre-slide .tile p{font-size:15.5px;line-height:1.55;color:#485954;margin:0 14px;height:84px}
+.pre-slide .tile p strong{font-weight:600}
+.pre-slide#pre07 .pre-bar{height:49px;font-size:17px}
+.pre-slide .wall.filtered{display:flex;justify-content:center;align-items:center;gap:16px}
+.pre-slide .filtered .tile{width:468px;height:530px}
+.pre-slide .filtered .tile img{height:360px}
+.pre-slide .filtered .tile h3{font-size:20px;line-height:32px;margin:10px 18px 7px}
+.pre-slide .filtered .tile p{font-size:17px;line-height:27px;margin:0 18px;height:97px}
+.pre-slide .behavior{width:90px;color:var(--deep)}
+.pre-slide .examples{grid-template-columns:58fr 42fr;flex:1;min-height:0}
+.pre-slide .levers,.pre-slide .windows{display:grid;gap:16px}
+.pre-slide .levers{grid-template-rows:repeat(3,minmax(0,1fr))}
+.pre-slide .lever{display:grid;grid-template-columns:312px 1fr;gap:23px;align-items:center}
+.pre-slide .lever img{height:100%;min-height:0}
+.pre-slide .lever h3{font-size:20px;margin:9px 0}
+.pre-slide .lever p{font-size:17px;line-height:1.55;color:#41534b}
+.pre-slide .pre-chip{display:inline-grid;place-items:center;width:26px;height:26px;color:white;font-size:17px;font-weight:700;line-height:1.2;font-style:normal;margin-right:5px;vertical-align:middle;background:var(--v)}
+.pre-slide .windows{grid-template-rows:.92fr 1.08fr}
+.pre-slide .windows article{padding:24px 25px;display:flex;flex-direction:column;justify-content:center}
+.pre-slide .windows h3{font-size:20px;margin:10px 0 14px}
+.pre-slide .windows p{color:#495d55;font-size:17px;line-height:1.6}
+.pre-slide .metrics{display:grid;grid-template-columns:repeat(3,1fr);margin:15px 0;border-block:1px solid var(--line);text-align:center;padding:10px 0;font-size:15px;color:var(--muted)}
+.pre-slide .metrics strong{display:block;font-size:26px}
+.pre-slide .metrics div+div{border-left:1px solid var(--line)}
+.pre-slide .data{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:14px 0;font-size:17px}
+.pre-slide .data div{padding:10px 12px;background:#eef3ef}
+.pre-slide .output{text-align:center;margin-bottom:12px;background:var(--deep);padding:9px;color:white;font-size:18px}
+.pre-slide .desk{grid-template-columns:1fr 1.16fr 1fr;flex:1;min-height:0;gap:44px}
+.pre-slide .desk article{padding:26px}
+.pre-slide .desk h2{font-size:24px}
+.pre-slide .desk svg{height:202px;margin:10px 0;color:var(--deep)}
+.pre-slide .desk p{font-size:17px;line-height:1.55}
+.pre-slide .hub{background:var(--deep);color:white;text-align:center;position:relative}
+.pre-slide .hub .eyebrow{color:#ccdeda}
+.pre-slide .hub h2{font-size:24px}
+.pre-slide .hub svg{height:221px;color:#dbebe3}
+.pre-slide .hub p{font-size:17px}
+.pre-slide .desk{position:relative}
+.pre-slide .desk:before,.pre-slide .desk:after{content:'→';position:absolute;left:calc(31.65% - 21px);top:44%;color:var(--red);font-size:32px;font-weight:600;line-height:1.2;font-style:normal}
+.pre-slide .desk:after{content:'←';left:auto;right:calc(31.65% - 21px)}
+.pre-slide .flow{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:24px 0 18px}
+.pre-slide .flow div{height:122px;border-top:2px solid #9eb2a9;padding:15px 18px;background:#f0f3ee;font-size:20px;font-weight:700}
+.pre-slide .flow .core{border-color:var(--red);background:var(--sand)}
+.pre-slide .flow span{display:flex;justify-content:space-between;font-size:16px;color:var(--muted);margin-bottom:14px}
+.pre-slide .flow .core span{color:#99462d}
+.pre-slide#pre09 .pre-bar{height:68px}
+.pre-slide .portrait{position:relative;flex:1;min-height:0;display:grid;grid-template-columns:46% 54%;grid-template-rows:100%;--tone:var(--deep);--seam:46%}
+.pre-slide .portrait.mirror{grid-template-columns:54% 46%;--tone:var(--red);--seam:54%;text-align:right}
+.pre-slide .roleCopy{display:grid;align-items:center;position:relative;padding-right:40px;min-width:0}
+.pre-slide .mirror .roleCopy{grid-column:2;grid-row:1;padding:0 0 0 40px}
+.pre-slide .roleCopy b{display:inline-block;background:var(--tone);padding:6px 15px;color:white;font-size:17px;letter-spacing:.08em;border-radius:3px}
+.pre-slide .roleCopy h1{font-size:50px;font-weight:780;line-height:1.35;letter-spacing:-.04em;margin:32px 0 0;white-space:nowrap}
+.pre-slide .roleCopy strong{display:block;color:var(--tone);font-weight:inherit}
+.pre-slide .hero{position:relative;min-width:0;min-height:0;border:0;width:100%;height:100%}
+.pre-slide .hero span{position:absolute;bottom:18px;right:18px;font-size:15px;line-height:22px;padding:5px 11px;color:white;background:#112421b8}
+.pre-slide .mirror .hero span{left:18px;right:auto}
+.pre-slide .boundary{position:absolute;left:var(--seam);top:0;bottom:0;transform:translateX(-50%);width:40px;pointer-events:none}
+.pre-slide .boundary:before{content:'';position:absolute;top:0;bottom:0;left:18px;width:4px;background:repeating-linear-gradient(#cc492c 0 15px,transparent 15px 24px),var(--bg)}
+.pre-slide .boundary span{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);writing-mode:vertical-rl;color:white;letter-spacing:3px;font-size:15px;font-weight:700;background:#bd492e;padding:13px 5px;white-space:nowrap}
+.pre-slide#pre10 header{height:56px;position:relative;display:grid;align-items:center}
+.pre-slide#pre10 .kicker{margin:0 20px}
+.pre-slide#pre10 .kicker span{letter-spacing:.5px;font-size:14px}
+.pre-slide #title10{position:absolute;left:50%;transform:translateX(-50%);margin:0;line-height:50px;padding:0 32px;font-size:26px;letter-spacing:1px;white-space:nowrap;border:3px solid #162522;background:#fff}
+.pre-slide .atlas{flex:1;min-height:0;width:100%;stroke:none;text-anchor:middle;user-select:none}
+.pre-slide .atlas text{dominant-baseline:central;fill:var(--ink);font-size:15px}
+.pre-slide .atlas .fine{font-size:14px;fill:#38524d}
+.pre-slide .atlas .sub{font-weight:700;font-size:16px}
+.pre-slide .atlas .head{font-weight:800;font-size:18px;fill:var(--deep)}
+.pre-slide .atlas .warm{fill:#89561d}
+.pre-slide .atlas .white{fill:white}
+.pre-slide .atlas .green{fill:#14554b}
+.pre-slide .atlas .rust{fill:#a84124}
+.pre-slide .atlas .gold{fill:#ffda90;font-size:18px;font-weight:700}
+.pre-slide .atlas .light{fill:#d4e8e5}
+.pre-slide .atlas .wire{pointer-events:none;stroke:#42615b;stroke-width:1.6;stroke-linejoin:miter}
+.pre-slide .atlas .limit{stroke:#b75030;stroke-dasharray:5 4}
+.pre-slide .atlas .step{cursor:pointer;outline:none}
+.pre-slide .atlas .plate{fill:#eff3ed;stroke:transparent;stroke-width:2}
+.pre-slide .atlas .step:nth-of-type(even) .plate{fill:#f6f3eb}
+.pre-slide .atlas .step.on .plate,.pre-slide .atlas .step:focus-visible .plate{fill:#e0eee5;stroke:var(--deep)}
+.pre-slide .atlas .step.on .ribbon{fill:var(--deep)}
+.pre-slide .atlas .step.on .head{fill:white}
+.pre-slide .atlas .wire.on{stroke-width:2.8;stroke:var(--deep)}
+.pre-slide .atlas .limit.on{stroke:#b44224}
+.pre-slide#pre10 .subline{height:49px;font-size:17px;border-top:1px solid #b7c8bf;margin-top:8px}
+.pre-slide #guide{display:flex;align-items:center;gap:15px;white-space:nowrap}
+.pre-slide #guide b{color:#ac4a2e;font-size:15px}
+.pre-slide #guide span{color:#35514b;letter-spacing:0}
+.pre-slide .rail{display:grid;grid-template-columns:1fr 1.28fr 1.22fr 1.08fr 1.08fr 1.12fr;gap:6px}
+.pre-slide .rail button{display:flex;align-items:center;justify-content:center;gap:12px;height:57px;background:#e4ece6;border-top:2px solid #91aca0;color:var(--deep);font-weight:bold;font-size:17px}
+.pre-slide .rail span{font-size:15px;font-weight:700;line-height:1.2;font-style:normal;color:#476961}
+.pre-slide .rail .on{background:var(--deep);border-color:var(--deep);color:white}
+.pre-slide .rail .on span{color:#ffda90}
+.pre-slide .rail [aria-pressed=true]{border-top-color:var(--red)}
+.pre-slide button.photo,.pre-slide .pre-panel,.pre-slide .cut,.pre-slide .scene,.pre-slide .flow div,.pre-slide .pre-bar,.pre-slide .hub{border-radius:4px;overflow:hidden}
+.pre-slide button.photo{border:1px solid var(--line);background:var(--paper)}
+.pre-slide button.photo:hover{border-color:var(--deep)}
+.pre-slide .scene{background:linear-gradient(90deg,#eef3eb 50%,var(--sand) 50%)}
+.pre-slide .costs button,.pre-slide .lever{grid-template-rows:minmax(0,1fr)}
+.pre-slide .roleCopy .kicker-row{position:absolute;top:0;left:0;right:0}
+.pre-slide .mirror .kicker-row{justify-content:flex-end}
+.pre-slide button.hero{border:0}
+.pre-slide .desk article{display:flex;flex-direction:column;justify-content:center}
+.pre-slide .desk svg{margin:auto 0}
+.pre-slide .pre-bar{font-size:16.5px;padding:0 16px;flex:none}
+.pre-slide .pre-bar:before{flex:none}
+.pre-slide#pre06>.cols{flex:1;min-height:0}
+.pre-slide .pre-panel.case{overflow:hidden}
+.pre-slide .lever>div{padding-right:15px}
+
+#toc .modal-card{width:1340px;max-height:854px;border-radius:4px}
+#tocGrid h3{margin:10px 0;color:var(--deep);font-size:16px}
+#tocGrid .toc-grid{overflow:visible;gap:6px 10px}
+#tocGrid .toc-grid:last-child{grid-template-columns:repeat(3,minmax(0,1fr))}
+#tocGrid .toc-item{min-height:44px;padding:8px 12px}
+#tocGrid .tnum{white-space:nowrap;font-size:13px}
+#photoZoom{position:absolute;inset:0;z-index:45;background:#11202ef5;display:flex;flex-direction:column;padding:14px 20px;color:#e4eef5}
+#photoZoom[hidden],#photoZoom [hidden]{display:none!important}
+#photoZoom .zoom-canvas{cursor:default}
+#photoZoom p{font-size:17px;line-height:1.55;padding:12px 24px 0;text-align:center}
+@media(prefers-reduced-motion:reduce){.pre-slide *,.progress{transition:none!important}}
+@page{size:16in 9in;margin:0}
+@media print{
+  html,body{width:16in;height:auto;overflow:visible;background:#fff;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  #viewport{position:static;display:block}
+  #stage{position:static;transform:none!important;box-shadow:none;width:1600px;height:auto;overflow:visible;zoom:.96}
+  .slide{display:flex;position:relative;width:1600px;height:900px;break-inside:avoid;break-after:page}
+  .slide:last-child{break-after:auto}
+  #controls,#toc,#figureZoom,#photoZoom,#brandModal,.progress,.tooltip{display:none!important}
+  *{transition:none!important}
+}
+</style>
+</head>
+<body>
+<svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
+<pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 6L6 0" stroke="#69837d" stroke-width=".65"/></pattern>
+<pattern id="glass" width="14" height="20" patternUnits="userSpaceOnUse"><path d="M0 20V0H14" stroke="#809b92" stroke-width="1.2"/></pattern>
+<pattern id="rail" width="5" height="15" patternUnits="userSpaceOnUse"><path d="M0 0V15" stroke="#52706a" stroke-width="1.3"/></pattern>
+<g id="person" fill="currentColor" stroke-width="1.4"><circle cy="-22" r="2.3"/><path d="M-1 -18l-2 6 2 3 1 -7 2 6v-7zM-1 -9L-4 0M0 -9L4 0M1 -16l4 5"/></g>
+<g id="tree" stroke="#537967"><path fill="#dbe8d7" d="M2 -27C-36 -18 -39 -48 -26 -57C-34 -75 -15 -86 -8 -82C0 -101 28 -82 22 -69C45 -58 35 -30 23 -32Q15 -21 2 -27Z"/><path d="M-1 0V-65M1 0V-41L19 -61M-1 -43L-21 -60M0 -55L9 -76M-10 -51L-9 -69M-1 -31L-17 -42M5 -45L19 -46"/></g>
+<g id="shop"><rect width="104" height="49" y="-49" fill="#fffdf8"/><path d="M0 -38H104M9 0V-38M39 0V-38M63 0V-38M95 0V-38M42 -18V-12M60 -18V-12M15 -3H34V-15H15ZM69 -3H89V-9H69ZM21 -27l4 -5M24 -25l6 -7M73 -21l6 -7M77 -20l4 -5M22 -44H82"/></g>
+<g id="plan" stroke-width="1.3"><rect width="160" height="118" fill="#f9fcf7"/><path d="M0 40H63L86 0M0 49H72L100 0M103 0V51L160 75M113 0V45L160 65M0 99L48 83H96L160 111M0 109L52 93H91L149 118M20 0V40M45 49V83M120 59V93M76 83V118"/><path d="M27 6H67L51 33H27ZM54 58H84V75H54ZM128 8H153V53L128 41Z" fill="#ccded1"/><path d="M0 67H90L159 88" stroke="#bd6647" stroke-width="3" stroke-dasharray="6 4"/></g>
+<g id="street"><rect x="0" y="55" width="70" height="165" fill="url(#glass)" opacity=".45"/><rect x="80" y="96" width="70" height="124" fill="url(#glass)" opacity=".45"/><rect x="176" y="130" width="130" height="90" fill="url(#glass)" opacity=".45"/><rect x="222" y="100" width="59" height="120" fill="url(#glass)" opacity=".45"/><rect x="380" y="135" width="54" height="85" fill="url(#glass)" opacity=".45"/><rect x="0" y="216" width="454" height="12" fill="url(#hatch)" /><rect x="0" y="123" width="333" height="8" fill="#c5d6ce" /><rect x="0" y="108" width="333" height="15" fill="url(#rail)" /><path d="M0 108H333V123M18 131V216H25V131M190 131V216H197V131M319 131V216H326V131M333 123L425 216H414L328 131M333 108L439 216" /><path d="M333 123h5v5h5v5h5v5h5v5h5v5h5v5h5v5h5v5h5v5h5v5h5v5h5v5h5v5h5v5h5v5h5v5h5v5h5v5" /><path d="M28 216V167H135L178 216M27 160H140L188 216M56 167V216M60 167V216M80 216L135 267H232L280 216M0 270H452M19 218V270M413 218V270" stroke-width="2"/><path d="M90 216v4h5v4h5v4h5v4h5v4h5v4h5v4h5v4h5v4h5v4h5v4h5v4h5M108 213L161 256H193M222 256L265 219" /><rect x="28" y="170" width="28" height="27" fill="#235950" /><text x="35" y="190" style="fill:white;font-weight:bold">M</text><use href="#tree" transform="translate(15 216) scale(0.68)"/><use href="#tree" transform="translate(215 216) scale(0.8)"/><use href="#tree" transform="translate(246 216) scale(1.1)"/><use href="#tree" transform="translate(292 216) scale(0.65)"/><use href="#tree" transform="translate(437 216) scale(0.72)"/><path d="M264 207H303V210H264ZM268 210V216M299 210V216" /><use href="#person" transform="translate(87 215) scale(1)"/><use href="#person" transform="translate(99 215) scale(0.9)"/><use href="#person" transform="translate(164 215) scale(1.1)"/><use href="#person" transform="translate(135 250) scale(0.77)"/><use href="#person" transform="translate(280 216) scale(1)"/><use href="#person" transform="translate(392 215) scale(1.12)"/><use href="#person" transform="translate(57 123) scale(1)"/><use href="#person" transform="translate(75 123) scale(0.9)"/><use href="#person" transform="translate(309 123) scale(0.92)"/><use href="#person" transform="translate(238 123) scale(1.2)"/><use href="#person" transform="translate(353 142) scale(0.9)"/></g>
+<g id="mall"><rect x="0" y="20" width="416" height="230" fill="#f8f1e5" /><rect x="4" y="28" width="408" height="214" fill="url(#glass)" opacity=".44"/><use href="#shop" transform="translate(12 74) scale(1)"/><use href="#shop" transform="translate(303 74) scale(1)"/><rect x="-6" y="74" width="147" height="6" fill="#688077" /><rect x="278" y="74" width="145" height="6" fill="#688077" /><rect x="115" y="59" width="26" height="15" fill="url(#rail)" /><rect x="278" y="59" width="26" height="15" fill="url(#rail)" /><g transform="translate(139 74)"><path d="M-6 -16H9L125 40H144V58H124L7 3H-6Z" fill="#f8fcf8"/><path d="M0 0H9L125 55H144M13 -7L126 47"/><path d="M9 1h8v4h8v4h8v4h8v4h8v4h8v4h8v4h8v4h8v4h8v4h8v4h8v4h8v4h8v4"/></g><use href="#person" transform="translate(126 74) scale(0.88)"/><use href="#person" transform="translate(321 74) scale(0.96)"/><use href="#person" transform="translate(362 74) scale(0.82)"/><use href="#shop" transform="translate(12 130) scale(1)"/><use href="#shop" transform="translate(303 130) scale(1)"/><rect x="-6" y="130" width="147" height="6" fill="#688077" /><rect x="278" y="130" width="145" height="6" fill="#688077" /><rect x="115" y="115" width="26" height="15" fill="url(#rail)" /><rect x="278" y="115" width="26" height="15" fill="url(#rail)" /><g transform="translate(139 130)"><path d="M-6 -16H9L125 40H144V58H124L7 3H-6Z" fill="#f8fcf8"/><path d="M0 0H9L125 55H144M13 -7L126 47"/><path d="M9 1h8v4h8v4h8v4h8v4h8v4h8v4h8v4h8v4h8v4h8v4h8v4h8v4h8v4h8v4"/></g><use href="#person" transform="translate(108 130) scale(0.88)"/><use href="#person" transform="translate(335 130) scale(0.96)"/><use href="#person" transform="translate(340 130) scale(0.82)"/><use href="#shop" transform="translate(12 186) scale(1)"/><use href="#shop" transform="translate(303 186) scale(1)"/><rect x="-6" y="186" width="147" height="6" fill="#688077" /><rect x="278" y="186" width="145" height="6" fill="#688077" /><rect x="115" y="171" width="26" height="15" fill="url(#rail)" /><rect x="278" y="171" width="26" height="15" fill="url(#rail)" /><g transform="translate(139 186)"><path d="M-6 -16H9L125 40H144V58H124L7 3H-6Z" fill="#f8fcf8"/><path d="M0 0H9L125 55H144M13 -7L126 47"/><path d="M9 1h8v4h8v4h8v4h8v4h8v4h8v4h8v4h8v4h8v4h8v4h8v4h8v4h8v4h8v4"/></g><use href="#person" transform="translate(90 186) scale(0.88)"/><use href="#person" transform="translate(349 186) scale(0.96)"/><use href="#person" transform="translate(318 186) scale(0.82)"/><use href="#shop" transform="translate(12 242) scale(1)"/><use href="#shop" transform="translate(303 242) scale(1)"/><rect x="-6" y="242" width="147" height="6" fill="#688077" /><rect x="278" y="242" width="145" height="6" fill="#688077" /><rect x="115" y="227" width="26" height="15" fill="url(#rail)" /><rect x="278" y="227" width="26" height="15" fill="url(#rail)" /><use href="#person" transform="translate(72 242) scale(0.88)"/><use href="#person" transform="translate(363 242) scale(0.96)"/><use href="#person" transform="translate(296 242) scale(0.82)"/><rect x="-10" y="16" width="436" height="8" fill="#61776f" /><rect x="0" y="18" width="6" height="230" fill="url(#hatch)" /><rect x="411" y="18" width="6" height="230" fill="url(#hatch)" /><path d="M42 16V2H144V16M184 16V4H274V16M-15 249H435" stroke-width="2"/></g></defs></svg>
+
+<div id="viewport">
+  <main id="stage">
+    <div id="slides">
+<!-- Pre-01 -->
+<section class="slide pre-slide" id="pre01" aria-labelledby="title1">
+<header class="topbar"><div class="title-cluster"><div class="kicker-row"><span class="kicker-pill">00 / 现实冲突与平台缘起</span></div>
+<div class="h1-row"><h1 id="title1">同一座老商场，墙内与墙外的两场“盲人摸象”</h1><p class="sub">上海商业全面进入存量更新，设计/管理方与商业经营方正面对同一座建筑，却各自在数据孤岛中配置巨额资源。</p></div></div><div class="tabs toggle" role="group" aria-label="切换视图"><button class="tab active" aria-pressed="true"><kbd>1</kbd>现状：数据隔墙</button><button class="tab" aria-pressed="false"><kbd>2</kbd>问题：各自盲配</button></div></header>
+<div class="scene"><svg aria-hidden="true" class="" viewBox="0 0 1464 456"><rect x="0" y="0" width="732" height="456" fill="#eef3eb" stroke="none"/><rect x="732" y="0" width="732" height="456" fill="#faf4ec" stroke="none"/><g class="built" color="#375d55"><use href="#street" transform="translate(212 148) scale(1)"/><use href="#mall" transform="translate(826 115) scale(1)"/><use href="#plan" transform="translate(32 141) scale(0.98)"/><text x="32" y="131" >街区控规</text><text x="32" y="289" >商圈更新预算</text><text x="1280" y="131" >品牌招商表</text><text x="1280" y="289" >租金坪效矩阵</text><rect x="32" y="303" width="122" height="6" fill="#91aea0" stroke="none"/><path d="M1281 151h142m-101 -7v14m60 0v-14" /><rect x="32" y="315" width="81" height="6" fill="#91aea0" stroke="none"/><path d="M1281 173h142m-101 -7v14m60 0v-14" /><rect x="32" y="327" width="137" height="6" fill="#91aea0" stroke="none"/><path d="M1281 195h142m-101 -7v14m60 0v-14" /><rect x="32" y="339" width="53" height="6" fill="#91aea0" stroke="none"/><path d="M1281 217h142m-101 -7v14m60 0v-14" /><rect x="32" y="351" width="92" height="6" fill="#91aea0" stroke="none"/><path d="M1281 239h142m-101 -7v14m60 0v-14" /><rect x="1280" y="302" width="16" height="12" fill="#eccdb8" stroke="none"/><rect x="1299" y="302" width="16" height="12" fill="#efdfce" stroke="none"/><rect x="1318" y="302" width="16" height="12" fill="#d99a78" stroke="none"/><rect x="1337" y="302" width="16" height="12" fill="#c97b59" stroke="none"/><rect x="1356" y="302" width="16" height="12" fill="#eccdb8" stroke="none"/><rect x="1375" y="302" width="16" height="12" fill="#efdfce" stroke="none"/><rect x="1394" y="302" width="16" height="12" fill="#d99a78" stroke="none"/><rect x="1413" y="302" width="16" height="12" fill="#c97b59" stroke="none"/><rect x="1280" y="318" width="16" height="12" fill="#c97b59" stroke="none"/><rect x="1299" y="318" width="16" height="12" fill="#efdfce" stroke="none"/><rect x="1318" y="318" width="16" height="12" fill="#c97b59" stroke="none"/><rect x="1337" y="318" width="16" height="12" fill="#efdfce" stroke="none"/><rect x="1356" y="318" width="16" height="12" fill="#c97b59" stroke="none"/><rect x="1375" y="318" width="16" height="12" fill="#efdfce" stroke="none"/><rect x="1394" y="318" width="16" height="12" fill="#c97b59" stroke="none"/><rect x="1413" y="318" width="16" height="12" fill="#efdfce" stroke="none"/><rect x="1280" y="334" width="16" height="12" fill="#d99a78" stroke="none"/><rect x="1299" y="334" width="16" height="12" fill="#efdfce" stroke="none"/><rect x="1318" y="334" width="16" height="12" fill="#eccdb8" stroke="none"/><rect x="1337" y="334" width="16" height="12" fill="#c97b59" stroke="none"/><rect x="1356" y="334" width="16" height="12" fill="#d99a78" stroke="none"/><rect x="1375" y="334" width="16" height="12" fill="#efdfce" stroke="none"/><rect x="1394" y="334" width="16" height="12" fill="#eccdb8" stroke="none"/><rect x="1413" y="334" width="16" height="12" fill="#c97b59" stroke="none"/><rect x="1280" y="350" width="16" height="12" fill="#efdfce" stroke="none"/><rect x="1299" y="350" width="16" height="12" fill="#efdfce" stroke="none"/><rect x="1318" y="350" width="16" height="12" fill="#efdfce" stroke="none"/><rect x="1337" y="350" width="16" height="12" fill="#efdfce" stroke="none"/><rect x="1356" y="350" width="16" height="12" fill="#efdfce" stroke="none"/><rect x="1375" y="350" width="16" height="12" fill="#efdfce" stroke="none"/><rect x="1394" y="350" width="16" height="12" fill="#efdfce" stroke="none"/><rect x="1413" y="350" width="16" height="12" fill="#efdfce" stroke="none"/><path d="M0 364H1464M0 371H1464" stroke-width="1.6"/><rect x="0" y="372" width="1464" height="9" fill="url(#hatch)" /><text x="33" y="420" >街区界面</text><path d="M64 400V389" stroke="#6d877b"/><text x="226" y="440" >轨交接驳</text><path d="M257 420V389" stroke="#6d877b"/><text x="343" y="220" >慢行连廊</text><path d="M374 200V250" stroke="#6d877b"/><text x="462" y="440" >口袋公园</text><path d="M493 420V389" stroke="#6d877b"/><text x="875" y="419" >零售店铺</text><path d="M906 399V389" stroke="#6d877b"/><text x="1015" y="419" >中庭交通</text><path d="M1046 399V389" stroke="#6d877b"/><text x="1156" y="419" >主力店</text><path d="M1187 399V389" stroke="#6d877b"/><text x="1300" y="419" >经营预算</text><path d="M1331 399V389" stroke="#6d877b"/></g><g class="gaze" stroke="#b45030" stroke-width="2"><path d="M513 240L717 156V309Z M951 240L747 156V309Z" fill="#cc7751" fill-opacity=".18" stroke-dasharray="6 6"/><path d="M513 240H716l-12 -8m12 8l-12 8M951 240H748l12 -8m-12 8l12 8" stroke-width="3"/></g><rect x="716" y="141" width="32" height="224" fill="#203932" stroke="none"/><path d="M732 0V456" stroke="#bd5432" stroke-width="4" stroke-dasharray="11 8"/><rect x="709" y="216" width="46" height="48" fill="#203932" stroke="none"/><path d="M722 236H742V251H722ZM726 236V232a6 6 0 0 1 12 0V236M732 242V246" stroke="white" stroke-width="2"/></svg>
+<div class="party"><small>红线外　/　公共空间</small><h2>设计方 · 管理方</h2></div><div class="party inside"><small>红线内　/　商业运营</small><h2>商业经营方</h2></div>
+<div class="wallLabel">项目用地红线 / 数据隔墙</div><div class="blind out" data-alt="盲投连廊，能让人进店吗？">看不见场内经营　→</div><div class="blind in" data-alt="照搬品牌，能让人留下吗？">←　看不清街区客群</div></div>
+<div class="row subline">上海老商场的更新代价<span>单座商场大改动辄两三年，墙内墙外都错不起。</span></div><div class="cols costs"><button class="photo"><img data-photo="pre01_taipingyang.jpg" alt="徐家汇太平洋百货" style="object-position:50% 50%" draggable="false"><div><h3>徐家汇太平洋百货</h3>
+<p>开业 <em>30 年</em> 后闭店<br>转入整体更新</p>
+</div></button>
+
+<button class="photo"><img data-photo="pre01_liubai.jpg" alt="上海第六百货" style="object-position:50% 50%" draggable="false"><div><h3>上海第六百货</h3>
+<p>老建筑拆除重建<br>总投资调增至约 <em>16.98 亿元</em></p>
+</div></button>
+
+<button class="photo"><img data-photo="pre01_meilongzhen.jpg" alt="梅龙镇广场 / 伊势丹" style="object-position:50% 50%" draggable="false"><div><h3>梅龙镇广场 / 伊势丹</h3>
+<p>全面歇业<br>开启 <em>3 年</em> 深度改造</p>
+</div></button>
+
+</div>
+<footer class="footnote">01 / 27｜前置导入 · 上海存量商业更新实景记录与空间示意，非测绘剖面。</footer>
+</section>
+
+<!-- Pre-02 -->
+<section class="slide pre-slide" id="pre02" aria-labelledby="title2">
+  <div class="portrait">
+    <div class="roleCopy">
+      <div class="kicker-row"><span class="kicker-pill">01 / 角色切入 · 红线外视角</span></div>
+      <div><b>设计方 · 管理方</b><h1 id="title2">墙内是个黑箱，<strong>空间改造只能凭经验下注？</strong></h1></div>
+    </div>
+    <button class="photo hero"><img data-photo="role_design_public.jpg" alt="上海徐家汇空中连廊 · 城市公共空间与街区界面实景" draggable="false"><span aria-hidden="true">上海徐家汇空中连廊 · 城市公共空间与街区界面实景</span></button>
+    <div class="boundary"><span>项目用地红线</span></div>
+  </div>
+  <footer class="footnote">02 / 27｜前置导入 · 红线外视角：设计方与管理方。</footer>
+</section>
+
+<!-- Pre-03 -->
+<section class="slide pre-slide" id="pre03" aria-labelledby="title3">
+<header class="topbar"><div class="title-cluster"><div class="kicker-row"><span class="kicker-pill">01 / 痛点透视 · 设计方与管理方</span></div>
+<div class="h1-row"><h1 id="title3">“墙内是个黑箱，我怎么知道街区改造有没有用？”</h1><p class="sub">手握公共空间与片区资源的设计/管理方，因看不见场内经营与客群滞留，往往陷入“凭经验画图、靠直觉投建”。</p></div></div></header>
+<div class="cols perspective"><div class="cut"><div class="visible"><small>红线外　/　可见</small><h2>街区可控资源</h2><svg aria-hidden="true" class="" viewBox="0 0 455 290"><use href="#street" transform="translate(0 0) scale(1)"/></svg>
+<p>街区界面 · 空中连廊</p>
+<p>轨交接驳口 · 口袋公园</p>
+<p>商圈更新专项资金</p>
+</div><div class="unknown"><small>红线内　/　看不见</small><h2>商管运营黑箱</h2><svg aria-hidden="true" class="" viewBox="0 0 190 224"><circle cx="95" cy="112" r="78" stroke-dasharray="4 6"/><path d="M95 9V53M95 172V215M0 112H35M155 112H190"/><path d="M59 100H131V151H59ZM73 100V83a22 22 0 1 1 44 0V100M95 121V134" stroke-width="2.5"/><circle cx="95" cy="119" r="4"/></svg>
+<p>场内业态微调</p>
+<p>品牌吸引力</p>
+<p>真实停留时长</p>
+</div></div><div class="issues"><article class="pre-panel issue"><em>01</em><div><h3>空间改造与场内脱节</h3>
+<p>见商场冷清就扩广场、加连廊、换立面。若病根在场内内容同质化，<strong>新增的公共空间也可能沦为摆设。</strong></p>
+</div></article>
+
+<article class="pre-panel issue"><em>02</em><div><h3>把“路过热闹”误判为“空间活力”</h3>
+<p>枢纽旁人头攒动，换乘的人却只把商场当作捷径。<br><strong>连廊接上了地铁，为什么人没留下来？</strong></p>
+</div></article>
+
+<article class="pre-panel issue"><em>03</em><div><h3>核心区剧本硬套社区商业</h3>
+<p>照搬核心商圈的文商联动模式，忽视了服务尺度：<br><strong>1 km 近邻的日常需求，与 5 km 片区的到访动机相同吗？</strong></p>
+</div></article>
+
+</div></div><div class="pre-bar">先看清人为什么走、为什么留，再决定要不要把预算花在下一座连廊上。</div>
+<footer class="footnote">03 / 27｜前置导入 · 视角 A：红线外的公共投入，能否转化为场内停留？</footer>
+</section>
+
+<!-- Pre-04 -->
+<section class="slide pre-slide" id="pre04" aria-labelledby="title4">
+  <div class="portrait mirror">
+    <div class="roleCopy">
+      <div class="kicker-row"><span class="kicker-pill">02 / 角色切入 · 红线内视角</span></div>
+      <div><b>商业经营方</b><h1 id="title4">墙外一片空白，<strong>招商只能跟风抄作业？</strong></h1></div>
+    </div>
+    <button class="photo hero"><img data-photo="role_operator_boxmall.jpg" alt="标准化盒子商场中庭 · 连锁品牌与常规动线实景" draggable="false"><span aria-hidden="true">标准化盒子商场中庭 · 连锁品牌与常规动线实景</span></button>
+    <div class="boundary"><span>项目用地红线</span></div>
+  </div>
+  <footer class="footnote">04 / 27｜前置导入 · 红线内视角：商业经营方。</footer>
+</section>
+
+<!-- Pre-05 -->
+<section class="slide pre-slide" id="pre05" aria-labelledby="title5">
+<header class="topbar"><div class="title-cluster"><div class="kicker-row"><span class="kicker-pill">02 / 痛点透视 · 商业经营方</span></div>
+<div class="h1-row"><h1 id="title5">“墙外一片空白，为什么抄了爆款还是带不动？”</h1><p class="sub">手握租金与品牌池的商业经营方，因看不见红线外城市底盘与同等级参照，被迫陷入“跟风抄作业”的内卷。</p></div></div></header>
+<div class="cols perspective reverse"><div class="issues"><article class="pre-panel issue"><em>01</em><div><h3>跟风抄网红品牌，陷入“千 Mall 一面”</h3>
+<p>同一批连锁咖啡、茶饮和标准餐饮轮番开店，顾客为什么要专程来这里？</p>
+</div></article>
+
+<article class="pre-panel issue"><em>02</em><div><h3>只看场内品牌表，忽视门外城市底盘</h3>
+<p>门内均有约 <strong>190+ 个品牌</strong>，门外 1 km 的轨交站线与开放空间却截然不同。</p>
+<div class="pre-pair"><span>人民广场来福士<svg aria-hidden="true" class="" viewBox="0 0 110 50"><use href="#plan" transform="translate(23 1) scale(0.4)"/><path d="M4 28H106M11 45L100 6M51 1V49" stroke-width="2.1"/></svg>
+</span><i>VS</i><span>浦东周浦万达<svg aria-hidden="true" class="" viewBox="0 0 110 50"><rect x="23" y="1" width="64" height="47" fill="#f6f9f6" /><path d="M23 20H87M53 1V47M25 47L86 3" /></svg>
+</span></div></div></article>
+
+<article class="pre-panel issue"><em>03</em><div><h3>只盯门禁总客流，错判工作日与周末节律</h3>
+<p>同为 <strong>40 余个品牌</strong>，工作日与周末的热度节奏却完全反向。</p>
+<div class="pre-pair"><span>黄浦湖滨道<svg aria-hidden="true" class="" viewBox="0 0 110 50"><path d="M5 40L102 10H89M102 10L95 21" stroke-width="2.3"/></svg>
+</span><i>VS</i><span>闵行莲花国际<svg aria-hidden="true" class="" viewBox="0 0 110 50"><path d="M5 10L102 40H89M102 40L95 29" stroke-width="2.3"/></svg>
+</span></div></div></article>
+
+</div><div class="cut"><div class="unknown"><small>红线外　/　看不见</small><h2>城市底盘盲区</h2><svg aria-hidden="true" class="" viewBox="0 0 190 224"><use href="#plan" transform="translate(15 52) scale(1)"/><circle cx="95" cy="112" r="76" stroke-dasharray="3 5"/><circle cx="95" cy="112" r="49" fill="#e2e6e3"/><text x="95" y="131" text-anchor="middle" style="font-size:54px">?</text></svg>
+<p>1 / 5 km 城市环境</p>
+<p>轨交与设施协同</p>
+<p>全市同等级坐标</p>
+</div><div class="visible"><small>红线内　/　可见</small><h2>商业可控资源</h2><svg aria-hidden="true" class="" viewBox="0 0 320 214"><rect x="6" y="20" width="306" height="172" fill="none" stroke-width="3"/><path d="M6 65H312M6 140H312M54 20V65M98 20V65M170 20V65M219 20V65M274 20V65M75 140V192M126 140V192M199 140V192M255 140V192M69 65V140M245 65V140M6 107H69M245 98H312" stroke-width="1.7"/><rect x="110" y="86" width="92" height="34" fill="url(#hatch)" /><path d="M153 204V124M77 102H103M210 102H235M150 81V6" stroke="#bd6647" stroke-dasharray="4 4" stroke-width="2"/><rect x="15" y="25" width="5" height="5" fill="currentColor" /><rect x="15" y="60" width="5" height="5" fill="currentColor" /><rect x="15" y="141" width="5" height="5" fill="currentColor" /><rect x="15" y="183" width="5" height="5" fill="currentColor" /><rect x="63" y="25" width="5" height="5" fill="currentColor" /><rect x="63" y="60" width="5" height="5" fill="currentColor" /><rect x="63" y="141" width="5" height="5" fill="currentColor" /><rect x="63" y="183" width="5" height="5" fill="currentColor" /><rect x="111" y="25" width="5" height="5" fill="currentColor" /><rect x="111" y="60" width="5" height="5" fill="currentColor" /><rect x="111" y="141" width="5" height="5" fill="currentColor" /><rect x="111" y="183" width="5" height="5" fill="currentColor" /><rect x="159" y="25" width="5" height="5" fill="currentColor" /><rect x="159" y="60" width="5" height="5" fill="currentColor" /><rect x="159" y="141" width="5" height="5" fill="currentColor" /><rect x="159" y="183" width="5" height="5" fill="currentColor" /><rect x="207" y="25" width="5" height="5" fill="currentColor" /><rect x="207" y="60" width="5" height="5" fill="currentColor" /><rect x="207" y="141" width="5" height="5" fill="currentColor" /><rect x="207" y="183" width="5" height="5" fill="currentColor" /><rect x="255" y="25" width="5" height="5" fill="currentColor" /><rect x="255" y="60" width="5" height="5" fill="currentColor" /><rect x="255" y="141" width="5" height="5" fill="currentColor" /><rect x="255" y="183" width="5" height="5" fill="currentColor" /><rect x="303" y="25" width="5" height="5" fill="currentColor" /><rect x="303" y="60" width="5" height="5" fill="currentColor" /><rect x="303" y="141" width="5" height="5" fill="currentColor" /><rect x="303" y="183" width="5" height="5" fill="currentColor" /></svg>
+<p>楼层平面 · 租金坪效</p>
+<p>品牌招商池 · 免租期</p>
+<p>活动策划 · 营销预算</p>
+</div></div></div><div class="pre-bar">墙外只看人流，墙内只看品牌。两方都需要知道：谁在什么时间来，又为什么留下？</div>
+<footer class="footnote">05 / 27｜前置导入 · 视角 B：上海课程内部样本，对照图仅示差异，不对应实际线位或单店升降方向，不披露单店原始 LBS 数值。</footer>
+</section>
+
+<!-- Pre-06 -->
+<section class="slide pre-slide" id="pre06" aria-labelledby="title6">
+<header class="topbar"><div class="title-cluster"><div class="kicker-row"><span class="kicker-pill">03 / 典型资源错配案例</span></div>
+<div class="h1-row"><h1 id="title6">当空间基因撞上错位招商：两个教科书级反例</h1><p class="sub">当建筑空间决定了人群行为方式，而招商仍按“通用模板”或“流量迷信”配置资源，就会造成最昂贵的错配。</p></div></div></header>
+<div class="cols"><article class="case pre-panel"><div class="row"><h2>成都 · 西村大院</h2><svg aria-hidden="true" class="behavior" viewBox="0 0 92 40"><rect x="6" y="5" width="80" height="30" fill="url(#hatch)" /><rect x="15" y="11" width="62" height="18" fill="white" /><path d="M23 20H66l-6 -4m6 4l-6 4" stroke-width="2"/></svg>
+<span>聚集停留型空间 → 通用型商场</span></div>
+<div class="compare"><img data-photo="case_xicun_before.jpg" alt="成都 · 西村大院｜低谷期 · 空荡商业廊道" style="object-position:50% 48%" draggable="false"><img data-photo="case_xicun_after.jpg" alt="成都 · 西村大院｜转型后 · “体育+”社区活力大院" style="object-position:50% 48%" draggable="false"><div class="exposure"><span class="pre-tag">低谷期 · 空荡商业廊道</span><span class="pre-tag after">转型后 · “体育+”社区活力大院</span></div><div class="thumb" role="slider" aria-label="成都 · 西村大院 改造前画面占比" aria-valuemin="0" aria-valuemax="100" aria-valuenow="52" tabindex="0"></div></div>
+<div class="presets"><button data-val="100">改造前痛点</button>
+<button data-val="50">50% 对照</button>
+<button data-val="0">改造后焕新</button>
+<button class="expand"><svg aria-hidden="true" class="" viewBox="0 0 20 20"><path d="M2 8V2H8M12 2H18V8M18 12V18H12M2 12V18H8" stroke-width="2"/></svg>
+放大原图</button>
+</div>
+<div class="dx"><b>空间基因</b><span>足球场、竹林院落与立体跑道串起公共生活，能聚人也能留人。</span><b>错位招商</b><span>按通用盒子招商，靠常规餐饮、零售和办公反哺高额公区运维。</span><b>聚留后果与反转</b><span>公共大院留住了跑步喝茶的人，通用商铺却留不住进店消费的人。转向<strong>“体育+”社群与市集</strong>，让停留转化为商业活力。</span></div></article>
+<article class="case pre-panel"><div class="row"><h2>广州 · 花城汇</h2><svg aria-hidden="true" class="behavior" viewBox="0 0 92 40"><path d="M1 6H89M1 34H89M2 15H83l-6 -4m6 4l-6 4M89 25H6l6 -4m-6 4l6 4" stroke-width="1.6"/></svg>
+<span>高过境通过型空间 → 慢零售</span></div>
+<div class="compare"><img data-photo="case_huachenghui_before.jpg" alt="广州 · 花城汇｜空置大改 · 封闭围挡改造现场" style="object-position:50% 60%" draggable="false"><img data-photo="case_huachenghui_after.jpg" alt="广州 · 花城汇｜焕新后 · 下沉广场活力餐饮空间" style="object-position:50% 60%" draggable="false"><div class="exposure"><span class="pre-tag">空置大改 · 封闭围挡改造现场</span><span class="pre-tag after">焕新后 · 下沉广场活力餐饮空间</span></div><div class="thumb" role="slider" aria-label="广州 · 花城汇 改造前画面占比" aria-valuemin="0" aria-valuemax="100" aria-valuenow="52" tabindex="0"></div></div>
+<div class="presets"><button data-val="100">改造前痛点</button>
+<button data-val="50">50% 对照</button>
+<button data-val="0">改造后焕新</button>
+<button class="expand"><svg aria-hidden="true" class="" viewBox="0 0 20 20"><path d="M2 8V2H8M12 2H18V8M18 12V18H12M2 12V18H8" stroke-width="2"/></svg>
+放大原图</button>
+</div>
+<div class="dx"><b>空间基因</b><span>地下通道串联地铁与 CBD 写字楼，人群赶地铁、快穿行、借道过街。</span><b>错位招商</b><span>迷信过境人流，铺排普通服饰和弱目的性零售，忽视白领的高效刚需。</span><b>聚留后果与反转</b><span>看得见巨量人流穿行，却聚不成有效客群、留不住停留消费。商铺空置撤场后，广州城投收回项目，<strong>重构动线与业态。</strong></span></div></article>
+</div><div class="pre-bar">西村大院是“空间留得住人，招商却没接住留量”；花城汇是“通道只过不留，招商却硬赌慢消费”——本质都是建筑端与商业端没用同一套“聚人·留人”逻辑对话。</div>
+<footer class="footnote">06 / 27｜前置导入 · 对照说明：两阶段实景取景位置不同，仅用于比较空间使用与业态变化。</footer>
+</section>
+
+<!-- Pre-07 -->
+<section class="slide pre-slide" id="pre07" aria-labelledby="title7">
+<header class="topbar"><div class="title-cluster"><div class="kicker-row"><span class="kicker-pill">03 / 普遍共性印证</span></div>
+<div class="h1-row"><h1 id="title7">从上海到全国：空间与商业错配的共性图谱</h1><p class="sub">一图一句话——当红线内外数据不互通，从大师地标到超级枢纽，资源错配反复上演。</p></div></div><div class="tabs filters" role="group" aria-label="切换视图"><button class="tab active" aria-pressed="true"><kbd>1</kbd>全部 8 例</button><button class="tab" aria-pressed="false"><kbd>2</kbd>聚而不留</button><button class="tab" aria-pressed="false"><kbd>3</kbd>有流难聚</button><button class="tab" aria-pressed="false"><kbd>4</kbd>奇观与动线割裂</button></div></header>
+<div class="wall"><button class="photo tile" data-group="1"><img data-photo="wall_01_tiananqianshu.jpg" alt="上海 · 天安千树" style="object-position:50% 69%" draggable="false"><span class="pre-tag">强聚打卡 · 难留日常</span><h3><em>01</em>上海 · 天安千树</h3>
+<p>建筑奇观<strong>聚来了满街拍照客</strong>，早期高冷买手店却脱离周边居民刚需，<strong>拍完即走、留不住日常复访</strong>。</p>
+</button>
+
+<button class="photo tile" data-group="3"><img data-photo="wall_02_himalayas.jpg" alt="上海 · 证大喜玛拉雅" style="object-position:50% 67%" draggable="false"><span class="pre-tag">奇观难聚 · 动线难留</span><h3><em>02</em>上海 · 证大喜玛拉雅</h3>
+<p>先锋艺术外壳辨识度极高，商业动线却封闭割裂，紧邻地铁仍<strong>既聚不来客流、也留不住人逛</strong>。</p>
+</button>
+
+<button class="photo tile" data-group="2"><img data-photo="wall_03_shiboyuan.jpg" alt="上海 · 世博源" style="object-position:50% 53%" draggable="false"><span class="pre-tag">潮汐偶聚 · 轴线难留</span><h3><em>03</em>上海 · 世博源</h3>
+<p>1.1 公里“一字型”过境轴线把人走累、中段成盲区，日常<strong>留不住人</strong>，只能靠展会演出<strong>潮汐式聚人</strong>。</p>
+</button>
+
+<button class="photo tile" data-group="1"><img data-photo="wall_04_1788.jpg" alt="上海 · 1788 广场" style="object-position:50% 56%" draggable="false"><span class="pre-tag">午间短聚 · 平日难留</span><h3><em>04</em>上海 · 1788 广场</h3>
+<p>夹在静安寺巨头间却受限于小裙房体量与单一配套，只能<strong>午间短聚白领</strong>，晚间与周末<strong>留不住人</strong>。</p>
+</button>
+
+<button class="photo tile" data-group="2"><img data-photo="wall_05_dimei.jpg" alt="上海 · 迪美购物中心" style="object-position:50% 48%" draggable="false"><span class="pre-tag">有过境流 · 难聚难留</span><h3><em>05</em>上海 · 迪美购物中心</h3>
+<p>手握人民广场超级地铁换乘口，却固守陈旧地下格子铺，在商圈升级中<strong>过路人流聚不进门、更留不下脚</strong>。</p>
+</button>
+
+<button class="photo tile" data-group="3"><img data-photo="wall_06_galaxysoho.jpg" alt="北京 · 银河 SOHO" style="object-position:50% 51%" draggable="false"><span class="pre-tag">地标引目 · 迷宫难留</span><h3><em>06</em>北京 · 银河 SOHO</h3>
+<p>扎哈流线建筑吸睛却缺乏清晰商业主轴，叠加散售业态杂乱，<strong>能聚人看外观，却留不住人进店消费</strong>。</p>
+</button>
+
+<button class="photo tile" data-group="1"><img data-photo="wall_07_fengshengting.jpg" alt="深圳 · 车公庙丰盛町" style="object-position:50% 57%" draggable="false"><span class="pre-tag">过境巨量 · 聚而不留</span><h3><em>07</em>深圳 · 车公庙丰盛町</h3>
+<p>日均数十万金融白领穿行四线换乘地下街，早期却错招低端学生服饰美甲，<strong>人流滚滚过境，却聚不成客、留不下消费</strong>。</p>
+</button>
+
+<button class="photo tile" data-group="2"><img data-photo="wall_08_jinzhan.jpg" alt="成都 · 天府广场今站" style="object-position:50% 44%" draggable="false"><span class="pre-tag">枢纽穿行 · 有流无留</span><h3><em>08</em>成都 · 天府广场今站</h3>
+<p>坐拥城市核心地铁枢纽，却用封闭低质地下通道对抗地上街区文化，<strong>只承接雨天借道过客，留不住半分停留</strong>。</p>
+</button>
+
+</div><div class="pre-bar">8 座地标、4 座城市——不管是“聚得来却留不住”，还是“有过境流却聚不成客”，背后都是红线内外数据不通下的普遍性错配。</div>
+<footer class="footnote">07 / 27｜前置导入 · 案例观察：图注描述特定阶段的空间与经营错配，不代表项目当前经营状况。</footer>
+</section>
+
+<!-- Pre-08 -->
+<section class="slide pre-slide" id="pre08" aria-labelledby="title8">
+<header class="topbar"><div class="title-cluster"><div class="kicker-row"><span class="kicker-pill">04 / 解决机遇</span></div>
+<div class="h1-row"><h1 id="title8">当红线不再隔绝数据：上海破局样板的共同启示</h1><p class="sub">没有放之四海而皆准的更新剧本——找准杠杆在墙内、墙外还是交界面，就能把存量盘活。</p></div></div></header>
+<div class="cols examples"><div class="levers"><button class="photo lever"><img data-photo="pre06_bailianzx.jpg" alt="南京东路 · 百联 ZX 创趣场" style="object-position:50% 50%" draggable="false"><div><div class="eyebrow"><b class="pre-chip" style="--v:var(--A)">A</b> 杠杆在墙内内容</div><h3>南京东路 · 百联 ZX 创趣场</h3>
+<p>1 万㎡老百货转型二次元主题商业，跳出同质化竞争。<br><strong>客流同比 +40%、营收 +84%，开业一年半客流破 1,500 万。</strong></p>
+</div></button>
+
+<button class="photo lever"><img data-photo="pre06_hongshoufang.jpg" alt="长寿路 · 鸿寿坊" style="object-position:50% 50%" draggable="false"><div><div class="eyebrow"><b class="pre-chip" style="--v:var(--C)">C</b><b class="pre-chip" style="--v:var(--D)">D</b> 杠杆在墙外街区</div><h3>长寿路 · 鸿寿坊</h3>
+<p>1.5 万㎡老菜场与石库门里弄融入 15 分钟社区圈。<br><strong>开业初期，日均客流破 7 万人次。</strong></p>
+</div></button>
+
+<button class="photo lever"><img data-photo="pre06_jincang.jpg" alt="南京西路 · 锦沧文华" style="object-position:50% 50%" draggable="false"><div><div class="eyebrow"><b class="pre-chip" style="--v:var(--B)">B</b> 杠杆在建筑本体</div><h3>南京西路 · 锦沧文华</h3>
+<p>结构置换，4 层改 3 层，层高提升至 4.5 m。<br><strong>焕新复合商办，出租率稳居 90%+。</strong></p>
+</div></button>
+
+</div><div class="windows">
+<article class="pre-panel"><div class="eyebrow">01　/　政策窗口</div><h3>《上海市商圈能级提升三年行动方案（2024—2026）》</h3>
+
+<div class="metrics"><div><strong>1 亿㎡</strong>总建面上限</div><div><strong>300 万㎡+</strong>三年存量更新</div><div><strong>10 + 10</strong>两类示范商圈</div></div>
+<p>智慧商圈与商旅文体示范商圈并进。“一圈一策”要求设计、管理与运营团队先辨明各自的更新条件。</p>
+</article>
+
+<article class="pre-panel"><div class="eyebrow">02　/　技术与数据窗口</div><h3>把四类证据对齐到同一座商场</h3>
+
+<div class="data"><div>墙内　×　商业品牌明细</div><div>界面　×　建筑体块</div><div>墙外　×　1 / 5 km GIS</div><div>行为　×　LBS 真实行为</div></div>
+<div class="output">单项目 · 双尺度　→　可解释机器学习</div><p>把空间规律转译成双方都看得懂、能在现场核查的证据。</p>
+</article>
+</div></div>
+<footer class="footnote">08 / 27｜前置导入 · 案例口径：各项目披露时段与统计口径不同，数值不作横向排名。</footer>
+</section>
+
+<!-- Pre-09 -->
+<section class="slide pre-slide" id="pre09" aria-labelledby="title9">
+<header class="topbar"><div class="title-cluster"><div class="kicker-row"><span class="kicker-pill">05 / 平台价值与愿景</span></div>
+<div class="h1-row"><h1 id="title9">从“各自盲配”到“同桌循证”</h1><p class="sub">基于城市设计平台的商业更新诊断闭环——让空间资源与商业资源指向同一组透明证据。</p></div></div></header>
+<div class="cols desk"><article class="pre-panel"><div class="eyebrow">墙外　/　公共空间决策</div><h2>赋能设计方 · 管理方</h2><svg aria-hidden="true" class="" viewBox="0 0 455 280"><use href="#street" transform="translate(0 0) scale(1)"/></svg>
+<p>动笔前看清墙内底数与同等级坐标。预算该投向 <strong>1 km 近邻设施协同</strong>，还是补足 <strong>5 km 片区轨交与路网接驳</strong>？</p>
+</article>
+
+<article class="hub"><div class="eyebrow">红线内外透明空间证据引擎</div><h2>城市设计更新诊断平台</h2><svg aria-hidden="true" class="" viewBox="0 0 440 200"><g stroke="#88afa5" opacity=".65"><g transform="translate(220 80) scale(1.15 .32) rotate(45)"><use href="#plan" transform="translate(-80 -59) scale(1)"/></g><g transform="translate(220 109) scale(1.15 .32) rotate(45)"><use href="#plan" transform="translate(-80 -59) scale(1)"/></g><g transform="translate(220 140) scale(1.15 .32) rotate(45)"><use href="#plan" transform="translate(-80 -59) scale(1)"/></g></g><path d="M90 75L220 26L350 75V144L220 191L90 144ZM90 75L220 123L350 75M220 123V191" stroke-dasharray="4 5"/><use href="#mall" transform="translate(141 10) scale(0.38)"/><path d="M10 102H128L113 93M128 102L113 111M430 102H312L327 93M312 102L327 111" stroke="#f2b392" stroke-width="2"/></svg>
+<p>同一座建筑　/　同一组参照　/　两种节律<br>让空间与招商团队共同检验更新假设</p>
+</article>
+
+<article class="pre-panel"><div class="eyebrow">墙内　/　商业配置决策</div><h2>赋能商业经营方</h2><svg aria-hidden="true" class="" viewBox="0 0 435 270"><use href="#mall" transform="translate(10 5) scale(1)"/></svg>
+<p>看清墙外城市底盘与同等级坐标。结合周边绿地、商业和文体设施，按<strong>工作日与周末</strong>的客群节律差异化配商。</p>
+</article>
+</div>
+<div class="flow"><div class=""><span>01　/　基础数据 <b>→</b></span>打破数据孤岛</div><div class="core"><span>02　/　本研究核心 <b>→</b></span>提炼可解释空间规律</div><div class=""><span>03　/　平台应用 <b>→</b></span>单项目同等级体检对标</div><div class=""><span>04　/　反馈验证 <b>↺</b></span>现场踏勘与可逆小微试点</div></div><div class="pre-bar">学术边界　｜　平台输出的是可核查、可试点的更新假设，而非替设计师拍板的黑盒。</div>
+<footer class="footnote">09 / 27｜前置导入 · 平台定位：本研究聚焦规律提炼，同等级体检与现场试点属于后续应用。</footer>
+</section>
+
+<!-- Pre-10 -->
+<section class="slide pre-slide" id="pre10" aria-labelledby="title10">
+<header><div class="kicker">06 / 研究结构总览<span>双击下方页段直达正文</span></div>
+<h1 id="title10">何以聚人，何以留人？｜双尺度空间活力研究总流程</h1></header>
+<svg class="atlas" viewBox="0 0 1504 622" role="group" aria-label="从多源城市数据到更新核查清单，五栏可交互流程图">
+<defs>
+  <marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#254b44"/></marker>
+  <marker id="stopTip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#b75030"/></marker>
+</defs>
+<path d="M752 0V12M132 25V12H1351V25M420 12V25M709 12V25M1016 12V25" stroke="#26473f" stroke-width="1.6"/><circle cx="752" cy="3" r="3" fill="#182825"/>
+  <g class="step" data-step="1" data-guide="分清 533 家参照库、175 家品牌明细与 80 家建模样本，再读红线内外 22 项指标。" tabindex="0" role="button" aria-label="① 选了哪些数据（WHAT）">
+  <rect x="2" y="25" width="260" height="594" rx="5" fill="none" class="plate"/>
+  <rect x="2" y="25" width="260" height="38" rx="3" fill="#e1ebe3" class="ribbon"/>
+  <text x="132" y="44" class="head">① 选了哪些数据（WHAT）</text>
+  <circle cx="132" cy="124" r="47" fill="#203634"/>
+  <circle cx="132" cy="124" r="53" stroke="#203634" stroke-width="2" stroke-dasharray="112.8 28.2" transform="rotate(-68 132 124)"/>
+  <text x="132" y="112" class="sub white">多源城市</text>
+  <text x="132" y="135" class="sub white">数据底盘</text>
+  <path class="wire" data-ends="1" d="M132 171V180H43V545"/>
+  <path d="M34 194h-6v153h6" stroke="#a4462b" stroke-width="1.6"/>
+  <text x="15" y="270" class="fine rust" font-weight="700" transform="rotate(-90 15 270)">红线内 · 固定10项</text>
+  <path d="M34 366h-6v153h6" stroke="#17574c" stroke-width="1.6"/>
+  <text x="15" y="442" class="fine green" font-weight="700" transform="rotate(-90 15 442)">红线外 · 双尺度12项</text>
+  <path class="wire" data-ends="1" d="M43 206H57" marker-end="url(#tip)"/>
+  <rect x="59" y="191" width="196" height="30" rx="15" fill="#266f92"/>
+  <text x="157" y="206" class="sub white">A　商业配置（4）</text>
+  <text x="157" y="236">赢商网 533 家参照库</text>
+  <text x="157" y="257" class="fine">175 家明细 · 规模与相似度</text>
+  <path class="wire" data-ends="1" d="M43 290H57" marker-end="url(#tip)"/>
+  <rect x="59" y="275" width="196" height="30" rx="15" fill="#a96118"/>
+  <text x="157" y="290" class="sub white">B　建筑自身（6）</text>
+  <text x="157" y="320">2021 建筑轮廓＋项目表</text>
+  <text x="157" y="341" class="fine" style="font-size:13px">面积、容积率、等级、高度、入口</text>
+  <path class="wire" data-ends="1" d="M43 374H57" marker-end="url(#tip)"/>
+  <rect x="59" y="359" width="196" height="30" rx="15" fill="#397567"/>
+  <text x="157" y="374" class="sub white">C　建成环境（8）</text>
+  <text x="157" y="404">GIS 清洗底图＋2024 交通</text>
+  <text x="157" y="425" class="fine">住办绿水、强度与交通可达</text>
+  <path class="wire" data-ends="1" d="M43 458H57" marker-end="url(#tip)"/>
+  <rect x="59" y="443" width="196" height="30" rx="15" fill="#755e89"/>
+  <text x="157" y="458" class="sub white">D　城市设施（4）</text>
+  <text x="157" y="488">2024 POI 目的地</text>
+  <text x="157" y="509" class="fine">商业、体育、文化、开放空间</text>
+  <path class="wire" data-ends="1" d="M43 542H57" marker-end="url(#tip)"/>
+  <rect x="59" y="527" width="196" height="30" rx="15" fill="#ad5235"/>
+  <text x="157" y="542" class="sub white">Y1–Y4　行为真值</text>
+  <text x="157" y="572">2023.06 LBS · 周三 / 周六</text>
+  <text x="157" y="593" class="fine">人流密度与人均停留时长</text>
+  </g>
+  <g class="step" data-step="2" data-guide="把规模与同质化、绿地与活动去处、聚人与留人分开，才能解释相似商场的差异。" tabindex="0" role="button" aria-label="② 为什么选（WHY）">
+  <rect x="288" y="25" width="264" height="594" rx="5" fill="none" class="plate"/>
+  <rect x="288" y="25" width="264" height="38" rx="3" fill="#f2e9d9" class="ribbon"/>
+  <text x="420" y="44" class="head warm">② 为什么选（WHY）</text>
+  <polygon points="420,71 548,177 420,283 292,177" fill="#fbfcf8" stroke="#36534f" stroke-width="1.6"/>
+  <text x="420" y="147" class="sub green">为何同时设 A 与 B？</text>
+  <text x="420" y="170">A 拆开品牌规模与同质化</text>
+  <text x="420" y="192">B 控制体量与等级的</text>
+  <text x="420" y="213" class="fine">混杂影响</text>
+  <polygon points="420,290 548,389 420,488 292,389" fill="#fbfcf8" stroke="#36534f" stroke-width="1.6"/>
+  <text x="420" y="361" class="sub green">为何区分 C 与 D？</text>
+  <text x="420" y="381">C 看建成环境与交通可达</text>
+  <text x="420" y="403">D 看可到访的活动去处</text>
+  <text x="420" y="422" class="fine">绿地覆盖 ≠ 公园去处</text>
+  <polygon points="420,494 548,555 420,616 292,555" fill="#fffbf6" stroke="#bc4b2b" stroke-width="2.2"/>
+  <text x="420" y="538" class="sub rust">为何拆 4 个目标？</text>
+  <text x="420" y="558">聚人 ≠ 留人</text>
+  <text x="420" y="578" class="fine">周三 ≠ 周六</text>
+  </g>
+  <g class="step" data-step="3" data-guide="同一批商场只更换外部观察半径。用空间五折检验模型能否迁移至其他片区。" tabindex="0" role="button" aria-label="③ 怎么处理（HOW）">
+  <rect x="576" y="25" width="266" height="594" rx="5" fill="none" class="plate"/>
+  <rect x="576" y="25" width="266" height="38" rx="3" fill="#e1ebe3" class="ribbon"/>
+  <text x="709" y="44" class="head">③ 怎么处理（HOW）</text>
+  <circle cx="709" cy="133" r="55" fill="#b47020"/>
+  <circle cx="709" cy="133" r="61" stroke="#b47020" stroke-width="2" stroke-dasharray="132.0 33.0" transform="rotate(-68 709 133)"/>
+  <text x="709" y="111" class="sub white">空间锚定</text>
+  <text x="709" y="133" class="head white">锁定 80 家</text>
+  <text x="709" y="155" class="fine white">mall_uid 对齐</text>
+  <path class="wire" data-ends="3" d="M709 188V208" marker-end="url(#tip)"/>
+  <rect x="585" y="211" width="248" height="140" rx="4" fill="#fff" stroke="#243c47" stroke-width="1.4"/>
+  <rect x="585" y="211" width="248" height="34" rx="3" fill="#243c47"/>
+  <text x="709" y="228" class="sub white">EPSG:32651 双尺度独立构建</text>
+  <text x="709" y="263">1 km 社区圈 / 5 km 片区圈</text>
+  <text x="709" y="287">固定 A+B，仅换 C+D</text>
+  <text x="709" y="311">两套 80×22，不堆叠成 160 家</text>
+  <text x="709" y="335">D 剔除本项目 AOI 内的设施</text>
+  <rect x="585" y="377" width="248" height="150" rx="4" fill="#fff" stroke="#1d524c" stroke-width="1.4"/>
+  <rect x="585" y="377" width="248" height="34" rx="3" fill="#1d524c"/>
+  <text x="709" y="394" class="sub white">空间五折与折内防泄漏</text>
+  <text x="709" y="429">按地理分区：64 训 / 16 测</text>
+  <text x="709" y="455" class="sub rust">最近邻跨折 88.8% → 15.0%</text>
+  <text x="709" y="481">B3 缺失 10 家：训练折中位数插补</text>
+  <text x="709" y="507">标准化与 B4 独热编码均在折内</text>
+  <path class="wire" data-ends="3" d="M709 351V374" marker-end="url(#tip)"/>
+  <path class="wire" data-ends="3" d="M709 527V548" marker-end="url(#tip)"/>
+  <rect x="585" y="550" width="248" height="61" rx="4" fill="#e2eee6" stroke="#558374"/>
+  <text x="709" y="568" class="green">533 家参照库独立计算 A2–A4</text>
+  <text x="709" y="592" class="green">Y 保留原始单位，不插补</text>
+  </g>
+  <g class="step" data-step="4" data-guide="先看空间折外预测力，再用折外 TreeSHAP 解读聚人；不对留人做强行归因。" tabindex="0" role="button" aria-label="④ 建立什么模型（MODEL）">
+  <rect x="866" y="25" width="300" height="594" rx="5" fill="none" class="plate"/>
+  <rect x="866" y="25" width="300" height="38" rx="3" fill="#f2e9d9" class="ribbon"/>
+  <text x="1016" y="44" class="head warm">④ 建立什么模型（MODEL）</text>
+  <rect x="873" y="73" width="286" height="120" rx="4" fill="#243c47"/>
+  <text x="1016" y="94" class="head white">8 种算法独立横评</text>
+  <text x="1016" y="118" class="light">64 组空间折外实验 · 不融合</text>
+  <rect x="883" y="135" width="266" height="50" rx="4" fill="#172e38"/>
+  <text x="1016" y="148" class="white">M0 Dummy  /  MLR  /  Ridge  /  RF</text>
+  <text x="1016" y="171" class="white">XGB  /  CatBoost  /  SVR  /  LGBM</text>
+  <path class="wire" data-ends="4" d="M1016 193V207" marker-end="url(#tip)"/>
+  <polygon points="1016,210 1162,310 1016,410 870,310" fill="#fffbf6" stroke="#bc4b2b" stroke-width="2.2"/>
+  <text x="1016" y="276" class="sub">空间折外 R² 裁决边界</text>
+  <text x="1016" y="300" class="sub green">✓ 聚人（密度）最高 0.454</text>
+  <text x="1016" y="323" class="sub rust">✕ 留人（时长）最高 0.038</text>
+  <text x="1016" y="346" class="fine rust">工作日未胜基线</text>
+  <path class="wire" data-ends="4" d="M1016 410V427" marker-end="url(#tip)"/>
+  <rect x="873" y="430" width="286" height="182" rx="4" fill="#164d46"/>
+  <text x="1016" y="447" class="sub white">聚人深入归因 · 统一解释模型</text>
+  <text x="1016" y="471" class="gold">CatBoost + 折外 TreeSHAP</text>
+  <rect x="884" y="488" width="264" height="112" rx="4" fill="#103c36"/>
+  <text x="1016" y="504" class="sub white">① 总体单指标与 ABCD 组贡献</text>
+  <text x="1016" y="527" class="fine light">周三 vs 周六｜左 1 km / 右 5 km</text>
+  <text x="1016" y="553" class="sub white">② 去 B4，按四个商业等级归因</text>
+  <text x="1016" y="583" class="sub white">③ 两变量有符号交互</text>
+  </g>
+  <g class="step" data-step="5" data-guide="与同等级商场对照，把关联线索转成现场能核查、可小范围试验的更新问题。" tabindex="0" role="button" aria-label="⑤ 现实映射关系（MAPPING）">
+  <rect x="1200" y="25" width="302" height="594" rx="5" fill="none" class="plate"/>
+  <rect x="1200" y="25" width="302" height="38" rx="3" fill="#e1ebe3" class="ribbon"/>
+  <text x="1351" y="44" class="head">⑤ 现实映射关系（MAPPING）</text>
+  <rect x="1206" y="73" width="290" height="539" rx="6" fill="#e9f2ec" stroke="#1d524c" stroke-width="2" stroke-dasharray="7 5"/>
+  <text x="1351" y="96" class="head">模型输出 ⇄ 现实城市更新映射</text>
+  <text x="1351" y="120" class="fine">关联证据 → 优先核查清单，非因果处方</text>
+  <rect x="1217" y="138" width="268" height="106" rx="4" fill="#fff" stroke="#c7d9d0"/>
+  <text x="1229" y="156" class="sub green" text-anchor="start">01　优先查墙内还是墙外？</text>
+  <text x="1229" y="182" text-anchor="start">工作日 1 km：先查周边设施 D</text>
+  <text x="1229" y="205" text-anchor="start">5 km：再查建成环境 C 与建筑 B</text>
+  <text x="1229" y="228" text-anchor="start">周末两尺度：先查品牌规模 A1</text>
+  <rect x="1217" y="252" width="268" height="106" rx="4" fill="#fff" stroke="#c7d9d0"/>
+  <text x="1229" y="270" class="sub green" text-anchor="start">02　同商业等级对标，避免照搬</text>
+  <text x="1229" y="296" text-anchor="start">社区、地区级：5 km 关注环境 C</text>
+  <text x="1229" y="319" text-anchor="start">市级看周末品牌，国际级看设施联动</text>
+  <text x="1229" y="342" text-anchor="start">别把核心商圈的做法照搬到社区</text>
+  <rect x="1217" y="366" width="268" height="106" rx="4" fill="#fff" stroke="#c7d9d0"/>
+  <text x="1229" y="384" class="sub green" text-anchor="start">03　辨识协同与竞争分流</text>
+  <text x="1229" y="410" text-anchor="start">1 km 品牌 × 绿地：正向协同线索</text>
+  <text x="1229" y="433" text-anchor="start">5 km 品牌与商业设施双高时，</text>
+  <text x="1229" y="456" text-anchor="start">密度高却呈负交互，需核查分流</text>
+  <rect x="1217" y="480" width="268" height="122" rx="4" fill="#fff6f1" stroke="#c37156"/>
+  <text x="1229" y="498" class="sub rust" text-anchor="start">04　留人预测力低，诚实止步</text>
+  <text x="1229" y="524" text-anchor="start">回到场内，踏勘坐憩空间与动线，</text>
+  <text x="1229" y="547" text-anchor="start">观察运营活动前后的停留体验。</text>
+  <rect x="1227" y="563" width="248" height="30" rx="4" fill="#1d524c"/>
+  <text x="1351" y="578" class="sub white">现场核查清单 ＋ 可逆小微试点</text>
+  </g>
+  <path class="wire" data-ends="1 2" d="M255 206H273V177H290" marker-end="url(#tip)"/>
+  <path class="wire" data-ends="1 2" d="M255 290H273V206"/>
+  <path class="wire" data-ends="1 2" d="M255 374H273V389H290" marker-end="url(#tip)"/>
+  <path class="wire" data-ends="1 2" d="M255 458H273V389"/>
+  <path class="wire limit" data-ends="1 2" d="M255 542H273V555H290" marker-end="url(#stopTip)"/>
+  <path class="wire" data-ends="2 3" d="M548 389H564V133H646" marker-end="url(#tip)"/>
+  <path class="wire" data-ends="2 3" d="M548 177H564"/>
+  <path class="wire limit" data-ends="2 3" d="M548 555H564V580H583" marker-end="url(#stopTip)"/>
+  <path class="wire" data-ends="3 4" d="M833 580H854V133H871" marker-end="url(#tip)"/>
+  <path class="wire" data-ends="4 5" d="M1159 504H1173V190H1204" marker-end="url(#tip)"/>
+  <path class="wire" data-ends="4 5" d="M1159 553H1181V304H1204" marker-end="url(#tip)"/>
+  <path class="wire" data-ends="4 5" d="M1159 583H1189V418H1204" marker-end="url(#tip)"/>
+  <path class="wire limit" data-ends="4 5" d="M1162 310H1196V536H1204" marker-end="url(#stopTip)"/>
+</svg>
+<div class="subline row">后续 17 页汇报全景导览轨<div id="guide" aria-live="polite"><b>导读</b><span>悬停预览流程与页段的对应关系，点击锁定，再次点击或按 Esc 解除。</span></div></div>
+<div class="rail">
+  <button data-stages="1 2" data-guide="品牌相似的商场是否同样聚人？聚人的地方也一定留得住人吗？"><span>P01–04</span>现象印证</button>
+  <button data-stages="1 2 3" data-guide="固定商业与建筑条件，比较 1 km 社区圈和 5 km 片区圈的建成环境与活动去处。"><span>P05–08</span>ABCD 双尺度地图</button>
+  <button data-stages="3 4" data-guide="2 尺度 × 4 目标 × 8 算法：在不同片区验证，哪些预测优于均值基线？"><span>P09–10</span>空间验证与边界</button>
+  <button data-stages="4" data-guide="周三：从近邻设施到片区环境，四个商业等级的聚人线索有何不同？"><span>P11–13</span>工作日聚人</button>
+  <button data-stages="4" data-guide="周六：品牌规模与绿地、周边商业设施之间，何时出现协同或分流线索？"><span>P14–16</span>周末聚人</button>
+  <button data-stages="5" data-guide="哪些关联值得优先核查？把同等级对标结果带回现场，设计可逆的小微试点。"><span>P17</span>走向城市更新</button>
+</div>
+<footer class="footnote">10 / 27｜前置导入 · 接续研究主体 · P01《何以聚人，何以留人？》</footer>
+</section>
+</div>
+    <nav id="controls" aria-label="汇报操作">
+      <button class="navbtn" id="tocBtn">目录</button>
+      <button class="navbtn" id="fullBtn">全屏</button>
+      <button class="navbtn" id="prevBtn">上一页</button>
+      <span aria-live="polite" id="pageNum"></span>
+      <button class="navbtn" id="nextBtn">下一页</button>
+    </nav>
+    <div class="progress" id="progress"></div>
+
+    <div id="toc" role="dialog" aria-label="汇报目录">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2>汇报目录（共 27 页）</h2>
+          <button class="navbtn" id="closeToc">返回汇报 (Esc)</button>
+        </div>
+        <div id="tocGrid"></div>
+      </div>
+    </div>
+
+    <div id="brandModal" role="dialog" aria-label="商场楼层品牌明细">
+      <div class="modal-card" style="width:1080px">
+        <div class="modal-head">
+          <h2 id="bmTitle">楼层品牌明细</h2>
+          <button class="navbtn" id="closeBm">关闭 (Esc)</button>
+        </div>
+        <div class="brand-modal-controls">
+          <select id="bmFloor" style="width:220px" aria-label="筛选楼层"></select>
+          <input id="bmSearch" type="search" placeholder="输入品牌名称或业态关键字筛选…" style="flex:1">
+          <span class="tiny" id="bmCount"></span>
+        </div>
+        <div id="bmGrid" class="brand-modal-grid"></div>
+      </div>
+    </div>
+
+    <div id="photoZoom" role="dialog" aria-modal="true" aria-labelledby="photoTitle" hidden>
+      <div class="zoom-toolbar">
+        <h2 class="ztitle" id="photoTitle"></h2>
+        <div class="zoom-actions"><button class="zbtn primary other" hidden>查看另一阶段</button><button class="zbtn close">关闭 ×</button></div>
+      </div>
+      <div class="zoom-canvas"><img alt=""></div><p></p>
+    </div>
+    <div id="figureZoom" role="dialog" aria-label="科研原图高清查看">
+      <div class="zoom-toolbar">
+        <div class="ztitle" id="zoomTitle">科研原图</div>
+        <div class="zoom-actions">
+          <button class="zbtn" id="zOut">缩小 −</button>
+          <span id="zPct" style="min-width:48px;text-align:center;font-size:13px">100%</span>
+          <button class="zbtn" id="zIn">放大 +</button>
+          <button class="zbtn" id="zReset">重置</button>
+          <button class="zbtn primary" id="zPop">新窗口打开高清原图 ↗</button>
+          <button class="zbtn" id="zClose">关闭 ×</button>
+        </div>
+      </div>
+      <div class="zoom-canvas" id="zoomCanvas">
+        <img id="zoomImg" alt="">
+      </div>
+    </div>
+  </main>
+</div>
+
+<script id="images" type="application/json">__IMAGES__</script>
+<script id="deckData" type="application/octet-stream">__DATA__</script>
+<script>
+(async()=>{
+'use strict';
+const encoded=document.getElementById('deckData').textContent.trim(),raw=atob(encoded),bytes=new Uint8Array(raw.length);
+for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+const D=JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
+document.getElementById('deckData').remove();
+
+const colors={A:'#2c799c',B:'#d38f39',C:'#508879',D:'#88709c'};
+const groupNames={A:'商业配置',B:'建筑自身',C:'建成环境',D:'城市设施'};
+const fields=['A1','A2','A3','A4','B1','B2','B3','B4','B5','B6','C1','C2','C3','C4','C5','C6','C7','C8','D1','D2','D3','D4'];
+const names={A1:'在营品牌数',A2:'一级业态平均重合度',A3:'二级业态平均重合度',A4:'品牌组合平均相似度',B1:'商业建筑面积',B2:'项目范围面积',B3:'估算容积率',B4:'商业等级',B5:'建筑高度估计',B6:'底层入口候选数',C1:'住宅用地覆盖率',C2:'办公用地覆盖率',C3:'绿地覆盖率',C4:'水体覆盖率',C5:'周边平均容积率',C6:'机动车道路密度',C7:'地铁站—线路数',C8:'公交站点数',D1:'商业目的地数',D2:'体育目的地数',D3:'文化目的地数',D4:'开放空间数'};
+const units={A1:'个',A2:'%',A3:'%',A4:'%',B1:'㎡',B2:'㎡',B3:'',B4:'',B5:'m',B6:'个',C1:'%',C2:'%',C3:'%',C4:'%',C5:'',C6:'km/km²',C7:'个',C8:'个',D1:'个',D2:'个',D3:'个',D4:'个'};
+const grades=['社区级','地区级','市级','国际级'],gradeKeys=['community','district','city','international'],gradeColors=['#76a67b','#5b93a2','#bd9859','#734f66'];
+const refByPid=new Map(D.reference.map(m=>[m.pid,m])), studyByPid=new Map(D.study.map(m=>[m.pid,m]));
+const allPos=D.reference.filter(m=>m.xy), primary=D.levels['一级'].categories, secondary=D.levels['二级'].categories;
+const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
+const nfmt=(v,d=0)=>typeof v==='number'&&isFinite(v)?v.toLocaleString('zh-CN',{maximumFractionDigits:d,minimumFractionDigits:d}):'—';
+const percent=v=>nfmt(v*100,1)+'%';
+const val=(m,f,scale=1)=>{const i=fields.indexOf(f);if(i<0)return null;return m.fixed?(i<10?m.fixed[i]:m.around[scale===5?1:0][i-10]):(f==='A1'?m.n:null)};
+const ffmt=(v,f)=>v==null?'—':units[f]==='%'?percent(v):typeof v==='string'?v:nfmt(v,['B3','C5','C6'].includes(f)?2:0)+(units[f]?' '+units[f]:'');
+const median=a=>{a=a.filter(Number.isFinite).slice().sort((x,y)=>x-y);return a.length?(a[(a.length-1)>>1]+a[a.length>>1])/2:NaN};
+const $=id=>document.getElementById(id);
+
+const state={
+  slide:0,
+  mall:'31407',
+  compare:'168',
+  scale:1,
+  metrics:{A:'A1',B:'B1',C:'C1',D:'D1'},
+  heat:'一级',
+  brand:D.popular[0].id,
+  modelView:'figure',
+  shapView:{Y1:'dual',Y2:'dual'},
+  gradeView:{Y1:'summary',Y2:'summary'},
+  gradeFocus:{Y1:null,Y2:null},
+  interView:{Y1:'scatter',Y2:'scatter'},
+  views:{},
+  localOnly:{}
+};
+
+const titles=[
+  '何以聚人，何以留人？',
+  '上海商场有多相似？',
+  '相似的品牌，重复的空间体验',
+  '聚人并不等于留人',
+  'A 商业配置',
+  'B 建筑自身',
+  'C 周边建成环境',
+  'D 城市设施协同潜力',
+  '机器学习研究框架',
+  '模型能解释什么？',
+  '工作日：哪些因素与聚人有关？',
+  '工作日：商业等级差异',
+  '工作日：指标之间的交互',
+  '周末：哪些因素与聚人有关？',
+  '周末：商业等级差异',
+  '周末：指标之间的交互',
+  '从研究走向城市更新'
+];
+
+const stage=$('stage'), slides=$('slides');
+const abcdLegendHtml=()=>'<span class="kicker-legend">'+Object.keys(colors).map(k=>'<span><i style="background:'+colors[k]+'"></i>'+k+' '+groupNames[k]+'</span>').join('')+'</span>';
+function topbar(kicker,title,sub,rightHtml='',showLegend=false){
+  return '<header class="topbar"><div class="title-cluster"><div class="kicker-row"><span class="kicker-pill">'+kicker+'</span>'+(showLegend?abcdLegendHtml():'')+'</div><div class="h1-row"><h1>'+title+'</h1><p class="sub">'+sub+'</p></div></div>'+rightHtml+'</header>';
+}
+function footer(i,s){return '<div class="footnote" id="foot'+i+'">'+s+'</div>'}
+function section(i,html,cls=''){const x=document.createElement('section');x.className='slide '+cls;x.id='s'+i;x.innerHTML=html;slides.append(x)}
+function plotCanvas(id,w,h,cls=''){return '<canvas id="'+id+'" width="'+w+'" height="'+h+'" class="'+cls+'"></canvas>'}
+
+function makeSlides(){
+  // P1 Cover
+  section(0,
+    '<div class="cover-grid">'+
+      '<div class="cover-left">'+
+        '<div class="cover-kicker">城市分析技术 · Urban Analytics</div>'+
+        '<h1>何以聚人，<br>何以留人<span style="color:#6c9169">？</span></h1>'+
+        '<p class="subtitle">上海商业综合体的商业配置、<br>建成环境与空间活力研究</p>'+
+        '<div class="cover-meta">533 家业态参照　/　80 家双尺度研究样本<br>商业同质化 · 城市空间 · 机器学习 · 城市更新</div>'+
+      '</div>'+
+      '<div class="cover-map">'+plotCanvas('coverMap',920,768,'mapcanvas')+
+        '<div class="cover-badge"><b style="font-size:18px">上海商业综合体空间分布</b><br><span class="tiny">80 家最终建模样本 · 按商业等级着色</span></div>'+
+      '</div>'+
+    '</div>'+
+    footer(0,'城市分析技术 · 课程研究成果汇报　|　双尺度机器学习 Demo80 · 课程内部使用'),
+    'cover'
+  );
+
+  // P2 Similarity Matrix
+  section(1,
+    topbar('01 / 研究现象','上海商场有多相似？','从一级与二级业态构成比例出发，观察全市 533 家商业综合体的结构重合度。',
+      '<div class="tabs" id="heatChoices" role="tablist"><button class="tab sel active" data-heat="一级"><kbd>1</kbd>一级业态（6类）</button><button class="tab" data-heat="二级"><kbd>2</kbd>二级业态（26类）</button></div>'
+    )+
+    '<div class="stage-body"><div class="p2-grid">'+
+      '<div class="panel accent">'+
+        '<div class="panel-head"><strong>533 × 533 商业业态相似性矩阵</strong><span>悬停矩阵任意位置查看两座商场的业态重合度</span></div>'+
+        '<div class="heatwrap">'+
+          '<canvas id="heat" width="533" height="533"></canvas>'+
+          '<div class="heat-side"><span>1.0</span><div class="heatbar"></div><span>0.0</span></div>'+
+          '<div class="heat-info-col">'+
+            '<div><div class="eyebrow">无序商场配对</div><div class="big med">141,778</div></div>'+
+            '<div id="heatInfo" class="note" style="font-size:14px">将鼠标移至左侧矩阵任意格，查看两座商场的业态比例重合度。</div>'+
+            '<p class="tiny">相似度采用对应业态比例的逐项较小值求和；行列按行政区与商场名称排序。</p>'+
+          '</div>'+
+        '</div>'+
+      '</div>'+
+      '<div class="p2-right">'+
+        '<div class="hist-card"><div class="hist-top"><div><div class="eyebrow">一级业态（6 类）</div><div class="label">平均配对相似度</div></div><div class="big">66.6<span style="font-size:28px">%</span></div></div><div class="hist-svg-box" id="primaryHist"></div></div>'+
+        '<div class="hist-card"><div class="hist-top"><div><div class="eyebrow">二级业态（26 类）</div><div class="label">平均配对相似度</div></div><div class="big">49.5<span style="font-size:28px">%</span></div></div><div class="hist-svg-box" id="secondaryHist"></div></div>'+
+        '<div class="note">不同商场反复出现高度相似的业态配比；这是横截面的结构同质化现象，不能据此推断时间演变趋势。</div>'+
+      '</div>'+
+    '</div></div>'+
+    footer(1,'数据：赢商网商业业态参照库（533 家）；中期交互网页 research-data.js · 平均重合度统计。')
+  );
+
+  // P3 Brands Top 20 & Map
+  section(2,
+    topbar('01 / 研究现象','相似的品牌，重复的空间体验','品牌覆盖率刻画了同一品牌在不同商业综合体中的重复出现程度。')+
+    '<div class="stage-body"><div class="p3-grid">'+
+      '<div class="panel accent"><div class="panel-head"><strong>品牌覆盖率 TOP 20</strong><span>共 533 家参照商场 · 点击切换地图</span></div><div id="brandBars"></div></div>'+
+      '<div class="panel" style="padding:12px 14px">'+
+        '<div class="panel-head" style="margin-bottom:8px;padding-bottom:6px"><strong>品牌空间分布</strong><span id="brandMapScope">175 家可定位子样本</span></div>'+
+        '<div class="mapbox" style="flex:1">'+plotCanvas('brandMap',950,618,'mapcanvas')+
+          '<div class="maptop"><button class="chip" id="brandZoom">全域 / 样本范围</button></div>'+
+          '<div id="brandLegend" class="mapkey"></div>'+
+          '<div class="tooltip" id="brandTip"></div>'+
+        '</div>'+
+        '<div id="brandStats" class="brand-foot"></div>'+
+      '</div>'+
+    '</div></div>'+
+    footer(2,'口径：品牌覆盖率以 533 家参照库中出现该品牌的商场数为分子，非销售额市占率（175 家可定位，建模样本 80 家）｜来源：赢商网、AOI/GIS 与 LBS。')
+  );
+
+  // P4 Visit vs Dwell
+  section(3,
+    topbar('01 / 研究问题','聚人并不等于留人','同一批 80 家商场在代表性周六相较周三的实际观测变化。')+
+    '<div class="stage-body"><div class="p4-grid">'+
+      '<div class="panel accent">'+
+        '<div class="panel-head"><strong>周六相较周三：人流密度与人均停留变化</strong><span>80 家建模样本 · 悬停散点查看单商场变化</span></div>'+
+        '<div style="flex:1;min-height:0;position:relative">'+plotCanvas('dwellChart',1086,680,'mapcanvas')+'<div class="tooltip" id="dwellTip"></div></div>'+
+      '</div>'+
+      '<div class="p4-right">'+
+        '<div class="kpi-card"><div class="eyebrow">最常见分化象限</div><div class="big" style="font-size:74px">42<span style="font-size:32px;color:var(--muted)"> / 80</span></div><h2 style="margin-top:8px">人流密度增加，<br>人均停留却缩短</h2><p class="label" style="margin-top:6px">占全部 80 家建模样本的 <b>52.5%</b></p></div>'+
+        '<div class="kpi-card"><div class="eyebrow">到访强度（聚人）</div><div class="big med">+361</div><div class="label">周六相较周三密度变化中位数（人/公顷）</div></div>'+
+        '<div class="kpi-card warn"><div class="eyebrow">停留粘性（留人）</div><div class="big med" style="color:var(--red)">−8 min</div><div class="label">周六相较周三人均停留变化中位数</div></div>'+
+        '<div class="note">研究必须将「人流密度」与「停留时长」分别作为结果变量，而不能用其中一项替代全部空间活力。</div>'+
+      '</div>'+
+    '</div></div>'+
+    footer(3,'数据：最终 Demo80 LBS；2023 年 6 月代表性周三与周六观测值，非全年平均。')
+  );
+
+  // P5-P8 ABCD Maps
+  for(const [i,g,ttl,sub] of [
+    [4,'A','A 商业配置','全上海商业配置特征，观察品牌丰富度、业态结构与品牌组合。'],
+    [5,'B','B 建筑自身','从商业面积、体量、开发强度与底层入口观察商场本身的空间属性。'],
+    [6,'C','C 周边建成环境','同一商场的 1 km 社区尺度与 5 km 片区尺度：土地利用与交通条件。'],
+    [7,'D','D 城市设施协同潜力','观察商场附近商业、体育、文化与开放空间的城市活动供给。']
+  ]){
+    const scaleTabs=(g==='C'||g==='D')?'<div class="tabs" id="scale'+g+'" role="tablist" aria-label="空间尺度切换"></div>':'';
+    section(i,
+      topbar('02 / 多源城市空间数据',ttl,sub,scaleTabs)+
+      '<div class="stage-body"><div class="maplayout">'+
+        '<div class="mapbox">'+plotCanvas('map'+g,1116,756,'mapcanvas')+
+          '<div class="maptop">'+
+            '<button class="chip" data-map-act="fit" data-g="'+g+'">样本范围</button>'+
+            '<button class="chip" data-map-act="city" data-g="'+g+'">全市</button>'+
+            '<button class="chip" data-map-act="zoom" data-g="'+g+'">查看选中商场</button>'+
+            '<button class="chip" data-map-act="out" data-g="'+g+'">缩小</button>'+
+          '</div>'+
+          '<div class="mapkey" id="key'+g+'"></div>'+
+          '<div class="tooltip" id="tip'+g+'"></div>'+
+        '</div>'+
+        '<aside class="mapright">'+
+          '<div class="map-block"><div class="metrichead"><strong>选择指标</strong><span class="tiny" id="scope'+g+'"></span></div><div class="chips" id="metric'+g+'"></div></div>'+
+          '<div class="map-block"><div class="metrichead"><strong id="distTitle'+g+'">样本分布</strong><span class="tiny" id="median'+g+'"></span></div><div class="distribution" id="hist'+g+'"></div><div class="tiny" id="range'+g+'"></div></div>'+
+          '<div class="map-block" style="padding:8px 10px"><select style="width:100%" id="mall'+g+'" aria-label="选择商场"></select></div>'+
+          '<div class="selected" id="detail'+g+'"></div>'+
+        '</aside>'+
+      '</div></div>'+
+      footer(i,'来源：最终 Demo80 数据表 / T6 品牌明细 / GIS 清洗图层；分布图以实际可用样本为准。'+(g==='D'?' 地图为 250 m 网格原始 POI 示意，模型点数采用最终去重值。':''))
+    );
+  }
+
+  // P9 Method Framework
+  section(8,
+    topbar('03 / 机器学习方法','机器学习研究框架','22 项指标 × 双尺度，空间折外验证之后比较八种模型，并采用 CatBoost + SHAP 统一解释。')+
+    '<div class="stage-body">'+
+      '<div class="method-steps">'+
+        '<div class="step"><h3>1 · ABCD 22 项输入</h3>'+Object.keys(colors).map((k,idx)=>'<span class="tag" style="border-left:3.5px solid '+colors[k]+'">'+k+' '+groupNames[k]+'/'+[4,6,8,4][idx]+'</span>').join('')+'<p class="tiny" style="margin-top:3px">1 km 与 5 km 分别构建；场内属性保持一致</p></div>'+
+        '<div class="step"><h3>2 · 空间五折验证</h3><div class="big">64<span style="font-size:20px;color:#6c8294"> / </span>16</div><p class="tiny">训练集 / 测试集 · 五组各 16 家轮换</p></div>'+
+        '<div class="step"><h3>3 · 八种模型方案</h3><p>均值基线、MLR、Ridge、RF<br>XGBoost、CatBoost、SVR、LightGBM</p><p class="tiny" style="margin-top:3px">4 个目标 × 2 个尺度 · 128 组空间/随机配置</p></div>'+
+        '<div class="step"><h3>4 · 统一模型解释</h3><p><b>CatBoost + SHAP</b><br>总指标重要性、商业等级差异、两两指标交互</p></div>'+
+      '</div>'+
+      '<div id="foldComparison" aria-label="空间五折与随机五折实际样本对比"></div>'+
+      '<div class="note sci">空间五折使邻近样本更多落入同一折，大幅降低训练与测试之间的空间信息泄漏（最近邻跨折率由 88.8% 降至 15.0%）；目的不是刷高分数，而是更严格地检验跨片区泛化能力（5 km 缓冲仍有局部跨折重叠）。</div>'+
+    '</div>'+
+    footer(8,'来源：双尺度研究 results/folds.csv；80 家样本真实 UTM 51N 坐标的空间五折与随机五折划分。')
+  );
+
+  // P10 Model Performance
+  section(9,
+    topbar('03 / 机器学习方法','模型能解释什么？','空间折外验证显示人流密度具备中等可解释信息，而现有指标对停留时长预测极弱。',
+      '<div class="tabs" id="modelTabs" role="tablist"><button class="tab active" data-mv="figure"><kbd>1</kbd>模型比较原图</button><button class="tab" data-mv="table"><kbd>2</kbd>8 算法 R² 矩阵</button><button class="tab" data-mv="split"><kbd>3</kbd>图表同屏对照</button></div>'
+    )+
+    '<div class="stage-body">'+
+      '<div id="modelMain" class="p10-main one"></div>'+
+      '<div class="p10-kpis">'+
+        '<div class="p10-kpi"><div class="big">0.454</div><div><h3>最高人流密度折外 R²</h3><p class="tiny">5 km 周六 · Ridge（人流密度 4 情景均显著胜过均值基线）</p></div></div>'+
+        '<div class="p10-kpi warn"><div class="big" style="color:var(--red)">0.038</div><div><h3>最高停留时长折外 R²</h3><p class="tiny">5 km 周六 · SVR；工作日两尺度均未胜过均值基线</p></div></div>'+
+        '<div class="p10-kpi"><div class="big" style="font-size:30px">CatBoost</div><div><h3>统一解释模型（M5）</h3><p class="tiny">四种树模型 8 任务平均排名 3.00 居首，非每任务单项第一</p></div></div>'+
+      '</div>'+
+      '<div class="note">样本仅 80 家，时间覆盖与场内运营体验变量有限。后续仅深入解读可解释性较稳定的「人流密度」，不对低预测力的停留时长模型强行归因。</div>'+
+    '</div>'+
+    footer(9,'来源：results/spatial_r2_matrix.csv、figures/choice；80 家空间五折折外 R²。点击原图可放大或新窗口打开。')
+  );
+
+  // P11-P16 Mechanism Slides (Weekday Y1: 10,11,12 | Weekend Y2: 13,14,15)
+  for(const [i,t,day,desc] of [
+    [10,'Y1','工作日','社区尺度突出周边活动供给，片区尺度更关注整体建成环境。'],
+    [13,'Y2','周末','品牌数量在两个尺度均居首位，周边商业设施提供显著协同关联。']
+  ]){
+    // Overall SHAP (P11 / P14)
+    section(i,
+      topbar('04 / '+day+'聚人机制',day+'：哪些因素与聚人有关？',desc,
+        '<div class="tabs" id="shapTabs'+t+'" role="tablist">'+
+          '<button class="tab active" data-v="dual"><kbd>1</kbd>双尺度大图</button>'+
+          '<button class="tab" data-v="1km"><kbd>2</kbd>1 km 精读</button>'+
+          '<button class="tab" data-v="5km"><kbd>3</kbd>5 km 精读</button>'+
+          '<button class="tab" data-v="bars"><kbd>4</kbd>贡献份额对比</button>'+
+        '</div>',true
+      )+
+      '<div class="stage-body grid2" id="shapBody'+t+'"></div>'+
+      footer(i,'CatBoost 折外 SHAP（n=80）· 保留原始科研蜂群图（B4 为分类色）；上方彩条为 ABCD 类别有符号求和后归一化贡献。横截面关联，非因果。')
+    );
+
+    // Commercial Grade Differences (P12 / P15)
+    section(i+1,
+      topbar('04 / '+day+'聚人机制',day+'：商业等级差异','在同一去 B4 模型（21 项输入）内按社区、地区、市级、国际级分组比较贡献结构。',
+        '<div class="tabs" id="gradeTabs'+t+'" role="tablist">'+
+          '<button class="tab active" data-k="summary"><kbd>1</kbd>四等级总览</button>'+
+          '<button class="tab" data-k="community"><kbd>2</kbd>社区级</button>'+
+          '<button class="tab" data-k="district"><kbd>3</kbd>地区级</button>'+
+          '<button class="tab" data-k="city"><kbd>4</kbd>市级</button>'+
+          '<button class="tab" data-k="international"><kbd>5</kbd>国际级</button>'+
+        '</div>',true
+      )+
+      '<div class="stage-body" id="gradeBody'+t+'"></div>'+
+      footer(i+1,'来源：figures/groups/group_importance_without_b4.csv（n=80，国际级 n=14 慎防外推）；组贡献率为模型贡献幅度，非实际人流增长率。')
+    );
+
+    // Feature Interactions (P13 / P16)
+    section(i+2,
+      topbar('04 / '+day+'聚人机制',day+'：指标之间的交互','对照两项空间属性的真实样本分布、四象限人流密度与有符号 SHAP 交互值。',
+        '<div class="tabs" id="interTabs'+t+'" role="tablist">'+
+          '<button class="tab active" data-v="scatter"><kbd>1</kbd>重点交互散点</button>'+
+          '<button class="tab" data-v="matrix"><kbd>2</kbd>22×22 交互矩阵</button>'+
+          '<button class="tab" data-v="1km"><kbd>3</kbd>1 km 矩阵+散点</button>'+
+          '<button class="tab" data-v="5km"><kbd>4</kbd>5 km 矩阵+散点</button>'+
+        '</div>'
+      )+
+      '<div class="stage-body grid2" id="interBody'+t+'"></div>'+
+      footer(i+2,'来源：figures/shap/interaction_oof.csv.gz；交互值为对称半贡献合计（人/公顷），重点散点红正蓝负，矩阵颜色为平均绝对强度；均不可解释为因果。')
+    );
+  }
+
+  // P17 Conclusion
+  section(16,
+    topbar('05 / 研究成果','从研究走向城市更新','研究过程从全上海商业配置的同质化现实出发，落脚到具有明确尺度与情景指向的更新线索。')+
+    '<div class="stage-body"><div class="p17-body">'+
+      '<div class="hero-summary">'+
+        '<div class="summarybox"><div class="eyebrow">01 / 商业配置现实</div><div class="big">66.6<span style="font-size:32px">%</span></div><h2>同质化显著，活力分化</h2><p>全市业态与头部品牌高度重复，但 42/80 家商场周末人流上升而停留缩短，必须拆分「聚人」与「留人」。</p></div>'+
+        '<div class="summarybox"><div class="eyebrow">02 / 双尺度空间机制</div><div class="big">1 / 5<span style="font-size:28px"> km</span></div><h2>两类空间尺度，两种日型</h2><p>ABCD 四类指标共同贡献预测信息；社区/片区尺度与工作日/周末的主导因素及交互模式均存在清晰分化。</p></div>'+
+        '<div class="summarybox"><div class="eyebrow">03 / 更新诊断价值</div><div class="big">4<span style="font-size:28px"> 等级</span></div><h2>面向同等级的证据对标</h2><p>在同商业等级内识别场内配置与周边环境的相对短板与协同机会，提出可实地核查、可逆试点的更新假设。</p></div>'+
+      '</div>'+
+      '<div class="endline"><b>下一步 · 城市更新诊断</b><p>由双尺度研究证据支撑单商场画像、同等级对照与现场踏勘验证。<br>本汇报网页独立完整呈现研究成果，不接入原 V4 诊断产品。</p></div>'+
+      '<div class="note">研究为课程 Demo80 横截面关联分析。受限于样本量（n=80）、观测日型覆盖与空间代理指标精度，相关结论需在后续实测与场地踏勘中持续验证。</div>'+
+    '</div></div>'+
+    footer(16,'城市分析技术 · 研究成果汇报 V2 · 课程内部使用')
+  );
+}
+
+makeSlides();
+
+__APP__
+})().catch(e=>{
+  console.error(e);
+  document.getElementById('slides').innerHTML='<div style="padding:80px;font-size:28px">加载失败，请使用最新版 Chrome 或 Edge 打开。</div>';
+});
+</script>
+</body>
+</html>
