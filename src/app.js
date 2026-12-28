@@ -12,7 +12,7 @@ const introPages=[...slides.querySelectorAll(':scope > .pre-slide')];
 const pages=[...slides.querySelectorAll(':scope > .slide')];
 const research=pages.slice(1+introPages.length);
 const rendered=new Set();
-if(pages.length!==introPages.length+titles.length || research.some((p,i)=>p.id!=='s'+(i<2?i+1:i+2))) throw Error('页序不符');
+if(pages.length!==introPages.length+titles.length || research.map(p=>p.id).join(',')!==[1,2,4,5,6,7,8,9,10,11,13].map(i=>'s'+i).join(',')) throw Error('页序不符');
 function tocPart(title,list,offset){
   return '<h3>'+title+'</h3><div class="toc-grid">'+list.map((s,k)=>{
     const i=offset+k, no=String(i+1).padStart(2,'0');
@@ -21,7 +21,7 @@ function tocPart(title,list,offset){
 }
 $('tocGrid').innerHTML=tocPart('第一部分 · 封面、问题引入与研究框架（01–11）',
   [titles[0],...introPages.map(p=>p.querySelector('h1').textContent)],0)+
-  tocPart('第二部分 · 实证研究与空间机制（12–23｜P01–P12）',titles.slice(1),pages.indexOf(research[0]));
+  tocPart('第二部分 · 实证研究与空间机制（12–22｜P01–P11）',titles.slice(1),pages.indexOf(research[0]));
 const links=[...$('tocGrid').querySelectorAll('.toc-item')];
 function go(i){
   i=Math.max(0,Math.min(pages.length-1,i));
@@ -42,13 +42,13 @@ function go(i){
 }
 function route(){
   const number=/^#[1-9]\d*$/.test(location.hash)?Number(location.hash.slice(1)):1;
-  // Old links to the Saturday grade and matrix slides still open the same data.
-  if(number===25||number===26){
-    state.studyDays[number-24]=1;
-    go(pages.indexOf($(number===25?'s11':'s12')));
+  // Preserve legacy grade links; the removed interaction slide links lead to summary.
+  if(number===25){
+    state.studyDays[1]=1;
+    go(pages.indexOf($('s11')));
     return;
   }
-  go(number===27||number===24?pages.length-1:number<=pages.length?number-1:0);
+  go([23,24,26,27].includes(number)?pages.length-1:number<=pages.length?number-1:0);
 }
 window.addEventListener('hashchange',route);
 $('prevBtn').onclick=()=>go(state.slide-1);
@@ -178,7 +178,7 @@ const intro = (()=>{
     set(52);
     return {set, get:() => position};
   });
-  // 四栏与六段是多对多关系；悬停临时预览，再次点击或 Esc 解除锁定。
+  // 四栏与五段是多对多关系；悬停临时预览，再次点击或 Esc 解除锁定。
   const steps = all('.step'), rail = all('.rail button'), targets = [...steps,...rail];
   const guide = $('#guide span'), overview = guide.textContent;
   let locked = null;
@@ -211,7 +211,7 @@ const intro = (()=>{
     };
   }
   rail.forEach((b,i)=>{
-    const dest=pages.indexOf(document.getElementById(['s1','s4','s8','s10','s12','s13'][i]));
+    const dest=pages.indexOf(document.getElementById(['s1','s4','s8','s10','s13'][i]));
     b.title=`双击跳至第 ${dest+1} 页`;
     b.ondblclick=()=>{locked=null;highlight(null);go(dest)};
   });
@@ -860,7 +860,7 @@ function renderModel(){
 }
 $('modelTabs').onclick=e=>{const b=e.target.closest('[data-mv]');if(b){state.modelView=b.dataset.mv;renderModel()}};
 
-// Pages 21–23. Keep display labels and event handlers local to these slides.
+// Pages 20–21. Keep display labels and event handlers local to these slides.
 const studyResults=(()=>{
 const names={A1:'在营品牌数',A2:'一级业态重合度',A3:'二级业态重合度',A4:'品牌组合相似度',B1:'商业建筑面积',B2:'项目范围面积',B3:'项目容积率',B4:'商业等级',B5:'建筑高度',B6:'底层入口候选数',C1:'住宅用地占比',C2:'办公用地占比',C3:'绿地覆盖率',C4:'水体覆盖率',C5:'周边平均容积率',C6:'道路密度',C7:'地铁站与线路数',C8:'公交站点数',D1:'周边商业场所数',D2:'体育场所数',D3:'文化场所数',D4:'开放空间数'};
 const colors={A:'#237aa0',B:'#c88333',C:'#338373',D:'#8662a3'};
@@ -1335,7 +1335,7 @@ function renderStudy(i){
   else if(i>=4&&i<=7) mapFns['ABCD'[i-4]]();
   else if(i===8) foldFigure();
   else if(i===9) renderModel();
-  else if(i>=10&&i<=12) studyResults.render(i);
+  else if(i>=10&&i<=11) studyResults.render(i);
 }
 
 window.addEventListener('beforeprint',()=>{
