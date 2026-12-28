@@ -262,15 +262,6 @@ svg.chart{display:block;width:100%;height:100%;overflow:visible}
   padding:10px 4px 2px;border-top:1px solid #e7ede7;margin-top:8px;
 }
 
-/* P4 Dwell vs Visit */
-.p4-grid{display:grid;grid-template-columns:1116px 1fr;gap:18px;flex:1;min-height:0}
-.p4-right{display:flex;flex-direction:column;justify-content:space-between;gap:12px;min-height:0}
-.kpi-card{
-  background:var(--paper);border:1px solid var(--line);border-left:3.5px solid var(--deep);
-  border-radius:4px;padding:14px 18px;
-}
-.kpi-card.warn{border-left-color:var(--red)}
-
 /* P5-P8 Enlarged Map Exploration (1116 x 759 map + 400 x 759 control rail) */
 .maplayout{
   display:grid;grid-template-columns:1116px 1fr;gap:16px;
@@ -556,22 +547,61 @@ svg.chart{display:block;width:100%;height:100%;overflow:visible}
 .mechanism .heat .hlit,.mechanism .heat .vlit{outline-color:#112c37b3}
 .mechanism .heat .pin{pointer-events:none}
 
-/* P14 Conclusion */
-.p14-body{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-between;padding:12px 0 4px}
-.hero-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
-.summarybox{
-  background:var(--paper);border:1px solid var(--line);border-top:3.5px solid var(--deep);
-  border-radius:4px;padding:26px 24px;
-}
-.summarybox h2{font-size:25px;margin:14px 0 10px}
-.summarybox p{font-size:18px;line-height:1.58;color:#33453f}
-.summarybox .big{font-size:68px}
-.endline{
-  background:#e4efe3;border:1px solid #c7dac7;border-radius:4px;
-  padding:22px 26px;display:flex;align-items:center;gap:28px;
-}
-.endline b{font-size:23px;color:var(--deep);white-space:nowrap}
-.endline p{font-size:17.5px;line-height:1.55;color:#273e37}
+/* Final research summary */
+.findings{display:grid;grid-template-columns:1.09fr 1fr;grid-template-rows:276px 1fr 72px;gap:14px;flex:1;margin-top:15px}
+.findings .result{display:flex;flex-direction:column;gap:12px;background:#fff;border:1px solid var(--line);padding:19px 22px;border-radius:5px}
+.findings button{font:inherit;color:inherit;text-align:left;background:none;border:0;cursor:pointer;padding:0}
+.findings button:hover,.findings button:focus-visible{background:#f1f7f1;outline:2px solid #79a797;outline-offset:2px}
+.findings .expand{display:flex;flex-direction:column;gap:14px;flex:1;width:100%;justify-content:space-between}
+.findings .label{display:flex;align-items:center;gap:12px;width:100%;font-size:22px;font-weight:750;color:var(--ink)}
+.findings .label b{font:700 18px Arial;color:var(--deep);border-bottom:2px solid #83ab98;padding-bottom:3px}
+.findings .label small{margin-left:auto;font-size:14px;color:#59746b;font-weight:500}
+.findings .copy{font-size:18px;line-height:1.52;color:#344940}
+.findings .stats{display:grid;grid-template-columns:repeat(3,1fr);width:100%;gap:10px}
+.findings .stats span{display:flex;flex-direction:column;font-size:15.5px;color:var(--muted);line-height:1.5}
+.findings .stats b{font:700 43px/1.22 Arial;letter-spacing:-1px;color:var(--deep)}
+.findings .stats span:last-child b{color:#ac532f}
+.findings .levels{grid-row:2;grid-column:1;gap:0}
+.findings .levels .label{padding-bottom:10px}
+.findings .level{display:grid;grid-template-columns:57px 103px 1fr 22px;align-items:center;width:100%;gap:7px;flex:1;border-top:1px solid var(--line);font-size:17.5px}
+.findings .level svg{width:50px;height:50px}
+.findings .level strong{font-size:20px;color:var(--deep)}
+.findings .level b{color:#ac532f}
+.findings .level i{font-style:normal;color:#638178}
+.findings .trends{display:flex;gap:26px;width:100%}
+.findings .pair{flex:1;display:grid;gap:8px;grid-template-columns:auto 1fr auto;align-items:center;color:#49655b;font-size:16px}
+.findings .pair strong{grid-column:1/-1;font-size:17px;color:var(--ink)}
+.findings .pair i{background:#edf2ef;height:12px}
+.findings .pair em{display:block;background:#82ae9d;height:100%}
+.findings .pair i:last-of-type em{background:var(--deep)}
+.findings .pair b{font:700 19px Arial;color:var(--deep)}
+.findings .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.findings .two .result{padding:19px 18px}
+.findings .two .label{font-size:20px;gap:8px}
+.findings .two .copy{font-size:17px;line-height:1.5}
+.findings .caption{color:var(--muted);font-size:14.5px}
+.findings .multiple{font-size:23px;color:var(--deep);display:flex;align-items:center;gap:7px}
+.findings .multiple b{font:700 45px Arial;letter-spacing:-1px}
+.findings .two .pair{width:100%;flex:none}
+.findings .columns{width:100%;display:grid;grid-template-columns:repeat(4,1fr);height:188px;background:linear-gradient(transparent 94px,#9bb4aa 94px 95px,transparent 95px)}
+.findings .columns span{position:relative;text-align:center;line-height:1;color:var(--deep)}
+.findings .columns i{position:absolute;left:28%;width:44%;background:#508879;border-radius:2px}
+.findings .columns b{position:absolute;left:0;width:100%;font:700 17px Arial}
+.findings .columns small{position:absolute;bottom:0;left:0;width:100%;font-size:14px;color:var(--muted)}
+.findings .columns span:first-child{color:#a74725}
+.findings .columns span:first-child i{background:#cc805c}
+.findings .columns span:last-child i{background:var(--deep)}
+.findings .handoff{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;background:#153e37;color:white;padding:0 32px;font-size:20px;border-radius:4px}
+.findings .handoff strong{font-size:23px;border-right:1px solid #709d8d;padding-right:42px}
+.findings .handoff span{color:#9ed5bd}
+#summaryDialog{padding:30px 34px;width:min(710px,90vw);color:var(--ink);background:var(--bg);border:none;border-top:6px solid var(--deep);border-radius:5px}
+#summaryDialog::backdrop{background:#0d2925aa}
+#summaryDialog h2{color:var(--deep);font-size:24px;margin-right:75px}
+#summaryDialog button{float:right;font:inherit;cursor:pointer;background:var(--deep);color:white;border:0;border-radius:4px;padding:6px 14px}
+#summaryDialog p{font-size:18px;line-height:1.7;margin-top:16px}
+@media print{#summaryDialog{display:none}}
+
+
 
 /* Modals: TOC, Figure Zoom Lightbox, Brand Detail Drawer */
 #toc,#brandModal{
@@ -920,7 +950,7 @@ html,body,button,select,input,kbd,svg,text{font-variant-numeric:tabular-nums}
 </div></button>
 
 </div>
-<footer class="footnote">01 / 24｜前置导入 · 上海存量商业更新实景记录与空间示意，非测绘剖面。</footer>
+<footer class="footnote">02 / 23｜前置导入 · 上海存量商业更新实景记录与空间示意，非测绘剖面。</footer>
 </section>
 
 <!-- Pre-02 -->
@@ -933,7 +963,7 @@ html,body,button,select,input,kbd,svg,text{font-variant-numeric:tabular-nums}
     <button class="photo hero"><img data-photo="role_design_public.jpg" alt="上海徐家汇空中连廊 · 城市公共空间与街区界面实景" draggable="false"><span aria-hidden="true">上海徐家汇空中连廊 · 城市公共空间与街区界面实景</span></button>
     <div class="boundary"><span>项目用地红线</span></div>
   </div>
-  <footer class="footnote">02 / 24｜前置导入 · 红线外视角：设计方与管理方。</footer>
+  <footer class="footnote">03 / 23｜前置导入 · 红线外视角：设计方与管理方。</footer>
 </section>
 
 <!-- Pre-03 -->
@@ -961,7 +991,7 @@ html,body,button,select,input,kbd,svg,text{font-variant-numeric:tabular-nums}
 </div></article>
 
 </div></div><div class="pre-bar">先看清人为什么走、为什么留，再决定要不要把预算花在下一座连廊上。</div>
-<footer class="footnote">03 / 24｜前置导入 · 视角 A：红线外的公共投入，能否转化为场内停留？</footer>
+<footer class="footnote">04 / 23｜前置导入 · 视角 A：红线外的公共投入，能否转化为场内停留？</footer>
 </section>
 
 <!-- Pre-04 -->
@@ -974,7 +1004,7 @@ html,body,button,select,input,kbd,svg,text{font-variant-numeric:tabular-nums}
     <button class="photo hero"><img data-photo="role_operator_boxmall.jpg" alt="标准化盒子商场中庭 · 连锁品牌与常规动线实景" draggable="false"><span aria-hidden="true">标准化盒子商场中庭 · 连锁品牌与常规动线实景</span></button>
     <div class="boundary"><span>项目用地红线</span></div>
   </div>
-  <footer class="footnote">04 / 24｜前置导入 · 红线内视角：商业经营方。</footer>
+  <footer class="footnote">05 / 23｜前置导入 · 红线内视角：商业经营方。</footer>
 </section>
 
 <!-- Pre-05 -->
@@ -1006,7 +1036,7 @@ html,body,button,select,input,kbd,svg,text{font-variant-numeric:tabular-nums}
 <p>品牌招商池 · 免租期</p>
 <p>活动策划 · 营销预算</p>
 </div></div></div><div class="pre-bar">墙外只看人流，墙内只看品牌。两方都需要知道：谁在什么时间来，又为什么留下？</div>
-<footer class="footnote">05 / 24｜前置导入 · 视角 B：上海课程内部样本，对照图仅示差异，不对应实际线位或单店升降方向，不披露单店原始 LBS 数值。</footer>
+<footer class="footnote">06 / 23｜前置导入 · 视角 B：上海课程内部样本，对照图仅示差异，不对应实际线位或单店升降方向，不披露单店原始 LBS 数值。</footer>
 </section>
 
 <!-- Pre-06 -->
@@ -1034,7 +1064,7 @@ html,body,button,select,input,kbd,svg,text{font-variant-numeric:tabular-nums}
 </div>
 <div class="dx"><b>空间基因</b><span>地下通道串联地铁与 CBD 写字楼，人群赶地铁、快穿行、借道过街。</span><b>错位招商</b><span>迷信过境人流，铺排普通服饰和弱目的性零售，忽视白领的高效刚需。</span><b>聚留后果与反转</b><span>看得见巨量人流穿行，却聚不成有效客群、留不住停留消费。商铺空置撤场后，广州城投收回项目，<strong>重构动线与业态。</strong></span></div></article>
 </div><div class="pre-bar">西村大院是“空间留得住人，招商却没接住留量”；花城汇是“通道只过不留，招商却硬赌慢消费”——本质都是建筑端与商业端没用同一套“聚人·留人”逻辑对话。</div>
-<footer class="footnote">06 / 24｜前置导入 · 对照说明：两阶段实景取景位置不同，仅用于比较空间使用与业态变化。</footer>
+<footer class="footnote">07 / 23｜前置导入 · 对照说明：两阶段实景取景位置不同，仅用于比较空间使用与业态变化。</footer>
 </section>
 
 <!-- Pre-07 -->
@@ -1074,7 +1104,7 @@ html,body,button,select,input,kbd,svg,text{font-variant-numeric:tabular-nums}
 </button>
 
 </div><div class="pre-bar">8 座地标、4 座城市——不管是“聚得来却留不住”，还是“有过境流却聚不成客”，背后都是红线内外数据不通下的普遍性错配。</div>
-<footer class="footnote">07 / 24｜前置导入 · 案例观察：图注描述特定阶段的空间与经营错配，不代表项目当前经营状况。</footer>
+<footer class="footnote">08 / 23｜前置导入 · 案例观察：图注描述特定阶段的空间与经营错配，不代表项目当前经营状况。</footer>
 </section>
 
 <!-- Pre-08 -->
@@ -1106,7 +1136,7 @@ html,body,button,select,input,kbd,svg,text{font-variant-numeric:tabular-nums}
 <div class="output">单项目 · 双尺度　→　可解释机器学习</div><p>把空间规律转译成双方都看得懂、能在现场核查的证据。</p>
 </article>
 </div></div>
-<footer class="footnote">08 / 24｜前置导入 · 案例口径：各项目披露时段与统计口径不同，数值不作横向排名。</footer>
+<footer class="footnote">09 / 23｜前置导入 · 案例口径：各项目披露时段与统计口径不同，数值不作横向排名。</footer>
 </section>
 
 <!-- Pre-09 -->
@@ -1126,22 +1156,22 @@ html,body,button,select,input,kbd,svg,text{font-variant-numeric:tabular-nums}
 </article>
 </div>
 <div class="flow"><div class=""><span>01　/　基础数据 <b>→</b></span>打破数据孤岛</div><div class="core"><span>02　/　本研究核心 <b>→</b></span>提炼可解释空间规律</div><div class=""><span>03　/　平台应用 <b>→</b></span>单项目同等级体检对标</div><div class=""><span>04　/　反馈验证 <b>↺</b></span>现场踏勘与可逆小微试点</div></div><div class="pre-bar">学术边界　｜　平台输出的是可核查、可试点的更新假设，而非替设计师拍板的黑盒。</div>
-<footer class="footnote">09 / 24｜前置导入 · 平台定位：本研究聚焦规律提炼，同等级体检与现场试点属于后续应用。</footer>
+<footer class="footnote">10 / 23｜前置导入 · 平台定位：本研究聚焦规律提炼，同等级体检与现场试点属于后续应用。</footer>
 </section>
 
 <!-- Pre-10 -->
 <section class="slide pre-slide" id="pre10" aria-labelledby="title10">
 <header><div class="kicker">06 / 研究结构总览<span>双击下方页段直达正文</span></div>
 <h1 id="title10">何以聚人，何以留人？｜双尺度空间活力研究总流程</h1></header>
-<svg class="atlas" viewBox="0 0 1504 622" role="group" aria-label="从多源城市数据到更新核查清单，五栏可交互流程图">
+<svg class="atlas" viewBox="0 0 1504 622" role="group" aria-label="从多源城市数据到更新核查清单，四栏可交互流程图">
 <defs>
   <marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#254b44"/></marker>
   <marker id="stopTip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#b75030"/></marker>
 </defs>
-<path d="M752 0V12M132 25V12H1351V25M420 12V25M709 12V25M1016 12V25" stroke="#26473f" stroke-width="1.6"/><circle cx="752" cy="3" r="3" fill="#182825"/>
-  <g class="step" data-step="1" data-guide="分清 533 家参照库、175 家品牌明细与 80 家建模样本，再读红线内外 22 项指标。" tabindex="0" role="button" aria-label="① 选了哪些数据（WHAT）">
-  <rect x="2" y="25" width="260" height="594" rx="5" fill="none" class="plate"/>
-  <rect x="2" y="25" width="260" height="38" rx="3" fill="#e1ebe3" class="ribbon"/>
+<path d="M752 0V12M171 25V12H1311V25M547 12V25M928 12V25" stroke="#26473f" stroke-width="1.6"/><circle cx="752" cy="3" r="3" fill="#182825"/>
+  <g class="step" data-step="1" transform="translate(39 0)" data-guide="分清 533 家参照库、175 家品牌明细与 80 家建模样本，再读红线内外 22 项指标。" tabindex="0" role="button" aria-label="① 选了哪些数据（WHAT）">
+  <rect x="-37" y="25" width="338" height="594" rx="5" fill="none" class="plate"/>
+  <rect x="-37" y="25" width="338" height="38" rx="3" fill="#e1ebe3" class="ribbon"/>
   <text x="132" y="44" class="head">① 选了哪些数据（WHAT）</text>
   <circle cx="132" cy="124" r="47" fill="#203634"/>
   <circle cx="132" cy="124" r="53" stroke="#203634" stroke-width="2" stroke-dasharray="112.8 28.2" transform="rotate(-68 132 124)"/>
@@ -1178,35 +1208,16 @@ html,body,button,select,input,kbd,svg,text{font-variant-numeric:tabular-nums}
   <text x="157" y="572">2023.06 LBS · 周三 / 周六</text>
   <text x="157" y="593" class="fine">人流密度与人均停留时长</text>
   </g>
-  <g class="step" data-step="2" data-guide="把规模与同质化、绿地与活动去处、聚人与留人分开，才能解释相似商场的差异。" tabindex="0" role="button" aria-label="② 为什么选（WHY）">
-  <rect x="288" y="25" width="264" height="594" rx="5" fill="none" class="plate"/>
-  <rect x="288" y="25" width="264" height="38" rx="3" fill="#f2e9d9" class="ribbon"/>
-  <text x="420" y="44" class="head warm">② 为什么选（WHY）</text>
-  <polygon points="420,71 548,177 420,283 292,177" fill="#fbfcf8" stroke="#36534f" stroke-width="1.6"/>
-  <text x="420" y="147" class="sub green">为何同时设 A 与 B？</text>
-  <text x="420" y="170">A 拆开品牌规模与同质化</text>
-  <text x="420" y="192">B 控制体量与等级的</text>
-  <text x="420" y="213" class="fine">混杂影响</text>
-  <polygon points="420,290 548,389 420,488 292,389" fill="#fbfcf8" stroke="#36534f" stroke-width="1.6"/>
-  <text x="420" y="361" class="sub green">为何区分 C 与 D？</text>
-  <text x="420" y="381">C 看建成环境与交通可达</text>
-  <text x="420" y="403">D 看可到访的活动去处</text>
-  <text x="420" y="422" class="fine">绿地覆盖 ≠ 公园去处</text>
-  <polygon points="420,494 548,555 420,616 292,555" fill="#fffbf6" stroke="#bc4b2b" stroke-width="2.2"/>
-  <text x="420" y="538" class="sub rust">为何拆 4 个目标？</text>
-  <text x="420" y="558">聚人 ≠ 留人</text>
-  <text x="420" y="578" class="fine">周三 ≠ 周六</text>
-  </g>
-  <g class="step" data-step="3" data-guide="同一批商场只更换外部观察半径。用空间五折检验模型能否迁移至其他片区。" tabindex="0" role="button" aria-label="③ 怎么处理（HOW）">
-  <rect x="576" y="25" width="266" height="594" rx="5" fill="none" class="plate"/>
-  <rect x="576" y="25" width="266" height="38" rx="3" fill="#e1ebe3" class="ribbon"/>
-  <text x="709" y="44" class="head">③ 怎么处理（HOW）</text>
+  <g class="step" data-step="2" transform="translate(-162 0)" data-guide="同一批商场只更换外部观察半径。用空间五折检验模型能否迁移至其他片区。" tabindex="0" role="button" aria-label="② 怎么处理（HOW）">
+  <rect x="540" y="25" width="338" height="594" rx="5" fill="none" class="plate"/>
+  <rect x="540" y="25" width="338" height="38" rx="3" fill="#e1ebe3" class="ribbon"/>
+  <text x="709" y="44" class="head">② 怎么处理（HOW）</text>
   <circle cx="709" cy="133" r="55" fill="#b47020"/>
   <circle cx="709" cy="133" r="61" stroke="#b47020" stroke-width="2" stroke-dasharray="132.0 33.0" transform="rotate(-68 709 133)"/>
   <text x="709" y="111" class="sub white">空间锚定</text>
   <text x="709" y="133" class="head white">锁定 80 家</text>
   <text x="709" y="155" class="fine white">mall_uid 对齐</text>
-  <path class="wire" data-ends="3" d="M709 188V208" marker-end="url(#tip)"/>
+  <path class="wire" data-ends="2" d="M709 188V208" marker-end="url(#tip)"/>
   <rect x="585" y="211" width="248" height="140" rx="4" fill="#fff" stroke="#243c47" stroke-width="1.4"/>
   <rect x="585" y="211" width="248" height="34" rx="3" fill="#243c47"/>
   <text x="709" y="228" class="sub white">EPSG:32651 双尺度独立构建</text>
@@ -1221,29 +1232,29 @@ html,body,button,select,input,kbd,svg,text{font-variant-numeric:tabular-nums}
   <text x="709" y="455" class="sub rust">最近邻跨折 88.8% → 15.0%</text>
   <text x="709" y="481">B3 缺失 10 家：训练折中位数插补</text>
   <text x="709" y="507">标准化与 B4 独热编码均在折内</text>
-  <path class="wire" data-ends="3" d="M709 351V374" marker-end="url(#tip)"/>
-  <path class="wire" data-ends="3" d="M709 527V548" marker-end="url(#tip)"/>
+  <path class="wire" data-ends="2" d="M709 351V374" marker-end="url(#tip)"/>
+  <path class="wire" data-ends="2" d="M709 527V548" marker-end="url(#tip)"/>
   <rect x="585" y="550" width="248" height="61" rx="4" fill="#e2eee6" stroke="#558374"/>
   <text x="709" y="568" class="green">533 家参照库独立计算 A2–A4</text>
   <text x="709" y="592" class="green">Y 保留原始单位，不插补</text>
   </g>
-  <g class="step" data-step="4" data-guide="先看空间折外预测力，再用折外 TreeSHAP 解读聚人；不对留人做强行归因。" tabindex="0" role="button" aria-label="④ 建立什么模型（MODEL）">
-  <rect x="866" y="25" width="300" height="594" rx="5" fill="none" class="plate"/>
-  <rect x="866" y="25" width="300" height="38" rx="3" fill="#f2e9d9" class="ribbon"/>
-  <text x="1016" y="44" class="head warm">④ 建立什么模型（MODEL）</text>
+  <g class="step" data-step="3" transform="translate(-88 0)" data-guide="先看空间折外预测力，再用折外 TreeSHAP 解读聚人；不对留人做强行归因。" tabindex="0" role="button" aria-label="③ 建立什么模型（MODEL）">
+  <rect x="847" y="25" width="338" height="594" rx="5" fill="none" class="plate"/>
+  <rect x="847" y="25" width="338" height="38" rx="3" fill="#f2e9d9" class="ribbon"/>
+  <text x="1016" y="44" class="head warm">③ 建立什么模型（MODEL）</text>
   <rect x="873" y="73" width="286" height="120" rx="4" fill="#243c47"/>
   <text x="1016" y="94" class="head white">8 种算法独立横评</text>
   <text x="1016" y="118" class="light">64 组空间折外实验 · 不融合</text>
   <rect x="883" y="135" width="266" height="50" rx="4" fill="#172e38"/>
   <text x="1016" y="148" class="white">M0 Dummy  /  MLR  /  Ridge  /  RF</text>
   <text x="1016" y="171" class="white">XGB  /  CatBoost  /  SVR  /  LGBM</text>
-  <path class="wire" data-ends="4" d="M1016 193V207" marker-end="url(#tip)"/>
+  <path class="wire" data-ends="3" d="M1016 193V207" marker-end="url(#tip)"/>
   <polygon points="1016,210 1162,310 1016,410 870,310" fill="#fffbf6" stroke="#bc4b2b" stroke-width="2.2"/>
   <text x="1016" y="276" class="sub">空间折外 R² 裁决边界</text>
   <text x="1016" y="300" class="sub green">✓ 聚人（密度）最高 0.454</text>
   <text x="1016" y="323" class="sub rust">✕ 留人（时长）最高 0.038</text>
   <text x="1016" y="346" class="fine rust">工作日未胜基线</text>
-  <path class="wire" data-ends="4" d="M1016 410V427" marker-end="url(#tip)"/>
+  <path class="wire" data-ends="3" d="M1016 410V427" marker-end="url(#tip)"/>
   <rect x="873" y="430" width="286" height="182" rx="4" fill="#164d46"/>
   <text x="1016" y="447" class="sub white">聚人深入归因 · 统一解释模型</text>
   <text x="1016" y="471" class="gold">CatBoost + 折外 TreeSHAP</text>
@@ -1253,10 +1264,10 @@ html,body,button,select,input,kbd,svg,text{font-variant-numeric:tabular-nums}
   <text x="1016" y="553" class="sub white">② 去 B4，按四个商业等级归因</text>
   <text x="1016" y="583" class="sub white">③ 两变量有符号交互</text>
   </g>
-  <g class="step" data-step="5" data-guide="与同等级商场对照，把关联线索转成现场能核查、可小范围试验的更新问题。" tabindex="0" role="button" aria-label="⑤ 现实映射关系（MAPPING）">
-  <rect x="1200" y="25" width="302" height="594" rx="5" fill="none" class="plate"/>
-  <rect x="1200" y="25" width="302" height="38" rx="3" fill="#e1ebe3" class="ribbon"/>
-  <text x="1351" y="44" class="head">⑤ 现实映射关系（MAPPING）</text>
+  <g class="step" data-step="4" transform="translate(-40 0)" data-guide="与同等级商场对照，把关联线索转成现场能核查、可小范围试验的更新问题。" tabindex="0" role="button" aria-label="④ 现实映射关系（MAPPING）">
+  <rect x="1182" y="25" width="338" height="594" rx="5" fill="none" class="plate"/>
+  <rect x="1182" y="25" width="338" height="38" rx="3" fill="#e1ebe3" class="ribbon"/>
+  <text x="1351" y="44" class="head">④ 现实映射关系（MAPPING）</text>
   <rect x="1206" y="73" width="290" height="539" rx="6" fill="#e9f2ec" stroke="#1d524c" stroke-width="2" stroke-dasharray="7 5"/>
   <text x="1351" y="96" class="head">模型输出 ⇄ 现实城市更新映射</text>
   <text x="1351" y="120" class="fine">关联证据 → 优先核查清单，非因果处方</text>
@@ -1282,30 +1293,25 @@ html,body,button,select,input,kbd,svg,text{font-variant-numeric:tabular-nums}
   <rect x="1227" y="563" width="248" height="30" rx="4" fill="#1d524c"/>
   <text x="1351" y="578" class="sub white">现场核查清单 ＋ 可逆小微试点</text>
   </g>
-  <path class="wire" data-ends="1 2" d="M255 206H273V177H290" marker-end="url(#tip)"/>
-  <path class="wire" data-ends="1 2" d="M255 290H273V206"/>
-  <path class="wire" data-ends="1 2" d="M255 374H273V389H290" marker-end="url(#tip)"/>
-  <path class="wire" data-ends="1 2" d="M255 458H273V389"/>
-  <path class="wire limit" data-ends="1 2" d="M255 542H273V555H290" marker-end="url(#stopTip)"/>
-  <path class="wire" data-ends="2 3" d="M548 389H564V133H646" marker-end="url(#tip)"/>
-  <path class="wire" data-ends="2 3" d="M548 177H564"/>
-  <path class="wire limit" data-ends="2 3" d="M548 555H564V580H583" marker-end="url(#stopTip)"/>
-  <path class="wire" data-ends="3 4" d="M833 580H854V133H871" marker-end="url(#tip)"/>
-  <path class="wire" data-ends="4 5" d="M1159 504H1173V190H1204" marker-end="url(#tip)"/>
-  <path class="wire" data-ends="4 5" d="M1159 553H1181V304H1204" marker-end="url(#tip)"/>
-  <path class="wire" data-ends="4 5" d="M1159 583H1189V418H1204" marker-end="url(#tip)"/>
-  <path class="wire limit" data-ends="4 5" d="M1162 310H1196V536H1204" marker-end="url(#stopTip)"/>
+  <path class="wire" data-ends="1 2" d="M294 206H359V133H484" marker-end="url(#tip)"/>
+  <path class="wire" data-ends="1 2" d="M294 290H359V206 M294 374H359V290 M294 458H359V374"/>
+  <path class="wire limit" data-ends="1 2" d="M294 542H359V580H421" marker-end="url(#stopTip)"/>
+  <path class="wire" data-ends="2 3" d="M671 580H738V133H783" marker-end="url(#tip)"/>
+  <path class="wire" data-ends="3 4" d="M1071 504H1102V190H1164" marker-end="url(#tip)"/>
+  <path class="wire" data-ends="3 4" d="M1071 553H1112V304H1164" marker-end="url(#tip)"/>
+  <path class="wire" data-ends="3 4" d="M1071 583H1122V418H1164" marker-end="url(#tip)"/>
+  <path class="wire limit" data-ends="3 4" d="M1074 310H1144V536H1164" marker-end="url(#stopTip)"/>
 </svg>
-<div class="subline row">后续 14 页汇报全景导览轨<div id="guide" aria-live="polite"><b>导读</b><span>悬停预览流程与页段的对应关系，点击锁定，再次点击或按 Esc 解除。</span></div></div>
+<div class="subline row">后续 12 页汇报全景导览轨<div id="guide" aria-live="polite"><b>导读</b><span>悬停预览流程与页段的对应关系，点击锁定，再次点击或按 Esc 解除。</span></div></div>
 <div class="rail">
-  <button data-stages="1 2" data-guide="品牌相似的商场是否同样聚人？聚人的地方也一定留得住人吗？"><span>P01–04</span>现象印证</button>
-  <button data-stages="1 2 3" data-guide="固定商业与建筑条件，比较 1 km 社区圈和 5 km 片区圈的建成环境与活动去处。"><span>P05–08</span>ABCD 双尺度地图</button>
-  <button data-stages="3 4" data-guide="2 尺度 × 4 目标 × 8 算法：在不同片区验证，哪些预测优于均值基线？"><span>P09–10</span>空间验证与边界</button>
-  <button data-stages="4" data-guide="切换周三和周六，比较人流预测的主要因素和四个商业等级的差异。"><span>P11–12</span>贡献与等级</button>
-  <button data-stages="4" data-guide="周三和周六，哪些指标之间的交互最强？"><span>P13</span>指标交互</button>
-  <button data-stages="5" data-guide="哪些关联值得优先核查？把同等级对标结果带回现场，设计可逆的小微试点。"><span>P14</span>走向城市更新</button>
+  <button data-stages="1" data-guide="从业态构成与高频品牌看上海商场有多相似。"><span>P01–02</span>现象印证</button>
+  <button data-stages="1 2" data-guide="固定商业与建筑条件，比较 1 km 社区圈和 5 km 片区圈的建成环境与活动去处。"><span>P03–06</span>ABCD 双尺度地图</button>
+  <button data-stages="2 3" data-guide="2 尺度 × 4 目标 × 8 算法：在不同片区验证，哪些预测优于均值基线？"><span>P07–08</span>空间验证与边界</button>
+  <button data-stages="3" data-guide="切换周三和周六，比较人流预测的主要因素和四个商业等级的差异。"><span>P09–10</span>贡献与等级</button>
+  <button data-stages="3" data-guide="周三和周六，哪些指标之间的交互最强？"><span>P11</span>指标交互</button>
+  <button data-stages="4" data-guide="哪些关联值得优先核查？把同等级对标结果带回现场，设计可逆的小微试点。"><span>P12</span>走向城市更新</button>
 </div>
-<footer class="footnote">10 / 24｜前置导入 · 接续研究主体 · P01《何以聚人，何以留人？》</footer>
+<footer class="footnote">11 / 23｜前置导入 · 接续研究主体 · P01《上海商场有多相似？》</footer>
 </section>
 </div>
     <nav id="controls" aria-label="汇报操作">
@@ -1320,7 +1326,7 @@ html,body,button,select,input,kbd,svg,text{font-variant-numeric:tabular-nums}
     <div id="toc" role="dialog" aria-label="汇报目录">
       <div class="modal-card">
         <div class="modal-head">
-          <h2>汇报目录（共 24 页）</h2>
+          <h2>汇报目录（共 23 页）</h2>
           <button class="navbtn" id="closeToc">返回汇报 (Esc)</button>
         </div>
         <div id="tocGrid"></div>
@@ -1413,7 +1419,6 @@ const titles=[
   '何以聚人，何以留人？',
   '上海商场有多相似？',
   '相似的品牌，重复的空间体验',
-  '聚人并不等于留人',
   'A 商业配置',
   'B 建筑自身',
   'C 周边建成环境',
@@ -1423,7 +1428,7 @@ const titles=[
   '人流预测的主要因素',
   '四个商业等级的差异',
   '指标之间的交互',
-  '从研究走向城市更新'
+  '从研究发现走向商业综合体更新'
 ];
 
 const stage=$('stage'), slides=$('slides');
@@ -1498,24 +1503,6 @@ function makeSlides(){
     footer(2,'口径：品牌覆盖率以 533 家参照库中出现该品牌的商场数为分子，非销售额市占率（175 家可定位，建模样本 80 家）｜来源：赢商网、AOI/GIS 与 LBS。')
   );
 
-  // P4 Visit vs Dwell
-  section(3,
-    topbar('01 / 研究问题','聚人并不等于留人','同一批 80 家商场在代表性周六相较周三的实际观测变化。')+
-    '<div class="stage-body"><div class="p4-grid">'+
-      '<div class="panel accent">'+
-        '<div class="panel-head"><strong>周六相较周三：人流密度与人均停留变化</strong><span>80 家建模样本 · 悬停散点查看单商场变化</span></div>'+
-        '<div style="flex:1;min-height:0;position:relative">'+plotCanvas('dwellChart',1086,680,'mapcanvas')+'<div class="tooltip" id="dwellTip"></div></div>'+
-      '</div>'+
-      '<div class="p4-right">'+
-        '<div class="kpi-card"><div class="eyebrow">最常见分化象限</div><div class="big" style="font-size:74px">42<span style="font-size:32px;color:var(--muted)"> / 80</span></div><h2 style="margin-top:8px">人流密度增加，<br>人均停留却缩短</h2><p class="label" style="margin-top:6px">占全部 80 家建模样本的 <b>52.5%</b></p></div>'+
-        '<div class="kpi-card"><div class="eyebrow">到访强度（聚人）</div><div class="big med">+361</div><div class="label">周六相较周三密度变化中位数（人/公顷）</div></div>'+
-        '<div class="kpi-card warn"><div class="eyebrow">停留粘性（留人）</div><div class="big med" style="color:var(--red)">−8 min</div><div class="label">周六相较周三人均停留变化中位数</div></div>'+
-        '<div class="note">研究必须将「人流密度」与「停留时长」分别作为结果变量，而不能用其中一项替代全部空间活力。</div>'+
-      '</div>'+
-    '</div></div>'+
-    footer(3,'数据：最终 Demo80 LBS；2023 年 6 月代表性周三与周六观测值，非全年平均。')
-  );
-
   // P5-P8 ABCD Maps
   for(const [i,g,ttl,sub] of [
     [4,'A','A 商业配置','全上海商业配置特征，观察品牌丰富度、业态结构与品牌组合。'],
@@ -1587,20 +1574,60 @@ function makeSlides(){
     section(i,'<header></header><div class="study-content"></div><footer></footer>','mechanism');
   }
 
-  // P14 Conclusion
+  // Conclusion. The four grade rows reuse the comparison slide's illustrations.
   section(13,
-    topbar('05 / 研究成果','从研究走向城市更新','研究过程从全上海商业配置的同质化现实出发，落脚到具有明确尺度与情景指向的更新线索。')+
-    '<div class="stage-body"><div class="p14-body">'+
-      '<div class="hero-summary">'+
-        '<div class="summarybox"><div class="eyebrow">01 / 商业配置现实</div><div class="big">66.6<span style="font-size:32px">%</span></div><h2>同质化显著，活力分化</h2><p>全市业态与头部品牌高度重复，但 42/80 家商场周末人流上升而停留缩短，必须拆分「聚人」与「留人」。</p></div>'+
-        '<div class="summarybox"><div class="eyebrow">02 / 双尺度空间机制</div><div class="big">1 / 5<span style="font-size:28px"> km</span></div><h2>两类空间尺度，两种日型</h2><p>ABCD 四类指标共同贡献预测信息；社区/片区尺度与工作日/周末的主导因素及交互模式均存在清晰分化。</p></div>'+
-        '<div class="summarybox"><div class="eyebrow">03 / 更新诊断价值</div><div class="big">4<span style="font-size:28px"> 等级</span></div><h2>面向同等级的证据对标</h2><p>在同商业等级内识别场内配置与周边环境的相对短板与协同机会，提出可实地核查、可逆试点的更新假设。</p></div>'+
-      '</div>'+
-      '<div class="endline"><b>下一步 · 城市更新诊断</b><p>由双尺度研究证据支撑单商场画像、同等级对照与现场踏勘验证。<br>本汇报网页独立完整呈现研究成果，不接入原 V4 诊断产品。</p></div>'+
-      '<div class="note">研究为课程 Demo80 横截面关联分析。受限于样本量（n=80）、观测日型覆盖与空间代理指标精度，相关结论需在后续实测与场地踏勘中持续验证。</div>'+
-    '</div></div>'+
-    footer(13,'城市分析技术 · 研究成果汇报 V2 · 课程内部使用')
+    topbar('05 / 研究成果',titles.at(-1),'上海商业综合体的聚人条件随商业等级和到访时间而变化。点击各项发现或商业等级查看依据。')+
+    `<div class="findings">
+      <div class="result">
+        <button class="expand" data-evidence="mix">
+          <span class="label"><b>01</b>商业配置｜相似的业态，反复出现的品牌<small>查看依据 ↗</small></span>
+          <span class="stats">
+            <span><b>66.6%</b>一级业态平均重合度</span>
+            <span><b>72.1%</b>餐饮与零售平均占比</span>
+            <span><b>31.3%</b>18 个品牌占共同记录的比例</span>
+          </span>
+          <span class="copy">533 家商场的业态配比相似。再看 80 家研究样本，18 个高频品牌贡献了近三分之一的共同品牌记录，另有 1,731 个品牌只在一家商场出现。</span>
+        </button>
+      </div>
+      <div class="result levels">
+        <div class="label"><b>02</b>不同商业等级下的活力侧重点<small>点击等级查看对比 ↗</small></div>
+        <div id="summaryLevels" style="display:contents"></div>
+      </div>
+      <div class="result">
+        <button class="expand" data-evidence="days">
+          <span class="label"><b>03</b>工作日与周末｜周六商业配置的贡献更高<small>查看依据 ↗</small></span>
+          <span class="trends" id="summaryTrends"></span>
+          <span class="copy">5 km 范围内，周六商业配置的贡献比周三高出 16.1 个百分点。近邻目的地两天都居首，可能为商场提供稳定的客流基础。</span>
+        </button>
+      </div>
+      <div class="two">
+        <div class="result">
+          <button class="expand" data-evidence="sport">
+            <span class="label"><b>04</b>品牌供给与近邻体育设施<small>↗</small></span>
+            <span class="multiple"><b>2.6</b>倍</span>
+            <span id="sportBars" class="pair"></span>
+            <span class="caption">周六人流密度中位数（人/公顷）</span>
+            <span class="copy">在营品牌数与 1 km 内体育场所数都高的商场，周六人流密度更高。</span>
+          </button>
+        </div>
+        <div class="result">
+          <button class="expand" data-evidence="family">
+            <span class="label"><b>05</b>亲子业态与周末人流<small>↗</small></span>
+            <span class="caption">周六较周三人流密度变化率的中位数</span>
+            <span class="columns" id="familyBars"></span>
+            <span class="copy">按亲子品牌占比从低到高分组，四组的周六人流增幅逐级上升。</span>
+          </button>
+        </div>
+      </div>
+      <div class="handoff"><strong>商业综合体更新诊断</strong>项目画像<span>→</span>同等级对标<span>→</span>更新方向识别<span>→</span>针对性更新建议</div>
+    </div>
+    <dialog id="summaryDialog" aria-labelledby="evidenceTitle">
+      <form method="dialog"><button>关闭</button></form>
+      <h2 id="evidenceTitle"></h2><div id="evidenceText"></div>
+    </dialog>`+
+    footer(13,'注：模型贡献率与实测人流变化率分别统计。样本中的关联可用于提出更新假设，具体效果有待现场验证。')
   );
+
 }
 
 makeSlides();

@@ -6,21 +6,26 @@ addEventListener('resize',sizeStage);
 sizeStage();
 
 const deckFont=getComputedStyle(document.body).fontFamily;
-const PRE_COUNT = 10;
+// Keep research IDs stable for the existing maps, figures and keyboard controls.
+slides.prepend($('s0'));
+const introPages=[...slides.querySelectorAll(':scope > .pre-slide')];
 const pages=[...slides.querySelectorAll(':scope > .slide')];
+const research=pages.slice(1+introPages.length);
 const rendered=new Set();
-if(pages.length!==PRE_COUNT+titles.length || titles.some((_,i)=>pages[PRE_COUNT+i].id!=='s'+i)) throw Error('页序不符');
+if(pages.length!==introPages.length+titles.length || research.some((p,i)=>p.id!=='s'+(i<2?i+1:i+2))) throw Error('页序不符');
 function tocPart(title,list,offset){
   return '<h3>'+title+'</h3><div class="toc-grid">'+list.map((s,k)=>{
     const i=offset+k, no=String(i+1).padStart(2,'0');
     return `<button class="toc-item" data-slide="${i}"><span class="tnum">${no}${offset?' · P'+String(k+1).padStart(2,'0'):''}</span><span>${esc(s)}</span></button>`;
   }).join('')+'</div>';
 }
-$('tocGrid').innerHTML=tocPart('第一部分 · 问题引入与研究框架（01–10）',pages.slice(0,PRE_COUNT).map(p=>p.querySelector('h1').textContent),0)+
-  tocPart('第二部分 · 实证研究与空间机制（11–24｜P01–P14）',titles,PRE_COUNT);
+$('tocGrid').innerHTML=tocPart('第一部分 · 封面、问题引入与研究框架（01–11）',
+  [titles[0],...introPages.map(p=>p.querySelector('h1').textContent)],0)+
+  tocPart('第二部分 · 实证研究与空间机制（12–23｜P01–P12）',titles.slice(1),pages.indexOf(research[0]));
 const links=[...$('tocGrid').querySelectorAll('.toc-item')];
 function go(i){
   i=Math.max(0,Math.min(pages.length-1,i));
+  if(summaryDialog.open) summaryDialog.close();
   closeZoom();intro.close();$('toc').classList.remove('open');$('brandModal').classList.remove('open');
   state.slide=i;
   pages.forEach((p,n)=>{
@@ -33,17 +38,17 @@ function go(i){
   $('nextBtn').disabled=i===pages.length-1;
   $('progress').style.width=((i+1)/pages.length*100)+'%';
   if(location.hash!=='#'+(i+1)) history.replaceState(null,'','#'+(i+1));
-  if(i>=PRE_COUNT) renderStudy(i - PRE_COUNT);
+  if(pages[i].id.startsWith('s')) renderStudy(Number(pages[i].id.slice(1)));
 }
 function route(){
   const number=/^#[1-9]\d*$/.test(location.hash)?Number(location.hash.slice(1)):1;
   // Old links to the Saturday grade and matrix slides still open the same data.
   if(number===25||number===26){
     state.studyDays[number-24]=1;
-    go(number-4);
+    go(pages.indexOf($(number===25?'s11':'s12')));
     return;
   }
-  go(number===27?pages.length-1:number<=pages.length?number-1:0);
+  go(number===27||number===24?pages.length-1:number<=pages.length?number-1:0);
 }
 window.addEventListener('hashchange',route);
 $('prevBtn').onclick=()=>go(state.slide-1);
@@ -66,7 +71,7 @@ function setFoot(i,text){
 const intro = (()=>{
   const zoom=document.getElementById('photoZoom');
   const $=(q,root=document)=>root.querySelector(q);
-  const all=(q,root)=>root ? [...root.querySelectorAll(q)] : pages.slice(0,PRE_COUNT).flatMap(p=>[...p.querySelectorAll(q)]);
+  const all=(q,root)=>root ? [...root.querySelectorAll(q)] : introPages.flatMap(p=>[...p.querySelectorAll(q)]);
   const images = JSON.parse($('#images').textContent);
   all('[data-photo]').forEach(img => { img.src = images[img.dataset.photo]; });
   $('#images').remove();
@@ -173,7 +178,7 @@ const intro = (()=>{
     set(52);
     return {set, get:() => position};
   });
-  // 五栏与六段是多对多关系；悬停临时预览，再次点击或 Esc 解除锁定。
+  // 四栏与六段是多对多关系；悬停临时预览，再次点击或 Esc 解除锁定。
   const steps = all('.step'), rail = all('.rail button'), targets = [...steps,...rail];
   const guide = $('#guide span'), overview = guide.textContent;
   let locked = null;
@@ -206,7 +211,7 @@ const intro = (()=>{
     };
   }
   rail.forEach((b,i)=>{
-    const dest=PRE_COUNT+[0,4,8,10,12,13][i];
+    const dest=pages.indexOf(document.getElementById(['s1','s4','s8','s10','s12','s13'][i]));
     b.title=`双击跳至第 ${dest+1} 页`;
     b.ondblclick=()=>{locked=null;highlight(null);go(dest)};
   });
@@ -305,7 +310,7 @@ slides.addEventListener('click',e=>{
 
 // Keyboard shortcuts: navigation + per-slide 1..5 tab switching
 document.addEventListener('keydown',e=>{
-  if(e.defaultPrevented||e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(summaryDialog.open||e.defaultPrevented||e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;
   const overlay=[zoomBox,$('photoZoom'),$('brandModal'),$('toc')].find(el=>el.id==='photoZoom'?!el.hidden:el.classList.contains('open'));
   const slide=pages[state.slide];
   if(!overlay && slide.classList.contains('mechanism') && studyResults.shortcut(slide,e.key)){
@@ -318,7 +323,7 @@ document.addEventListener('keydown',e=>{
     else if(overlay===$('photoZoom'))intro.close();
     else if(overlay===$('brandModal'))$('closeBm').click();
     else if(overlay===$('toc'))$('closeToc').click();
-    else if(state.slide===PRE_COUNT-1 && intro.unlock())return;
+    else if(slide.id==='pre10' && intro.unlock())return;
     else if(document.fullscreenElement)document.exitFullscreen();
     return;
   }
@@ -477,52 +482,6 @@ function brandRender(){
 }
 $('brandBars').onclick=e=>{const b=e.target.closest('[data-brand]');if(b){state.brand=b.dataset.brand;brandRender()}};
 $('brandZoom').onclick=()=>{brandBounds=brandBounds===rangeRef?worldExtent:rangeRef;brandRender()};
-
-// Scatter Axes Helper (P4)
-function scatterAxes(c,xlabel,ylabel,xlim,ylim){
-  const ctx=clean(c),W=c.width,H=c.height,pad={l:80,r:24,t:24,b:52};
-  const xx=x=>pad.l+(x-xlim[0])/(xlim[1]-xlim[0])*(W-pad.l-pad.r);
-  const yy=y=>H-pad.b-(y-ylim[0])/(ylim[1]-ylim[0])*(H-pad.t-pad.b);
-  ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
-  ctx.font='13.5px '+deckFont;ctx.textAlign='center';ctx.fillStyle='#637469';
-  for(let i=0;i<=5;i++){
-    const v=xlim[0]+(xlim[1]-xlim[0])*i/5,x=xx(v);
-    ctx.strokeStyle='#e5eae4';ctx.beginPath();ctx.moveTo(x,pad.t);ctx.lineTo(x,H-pad.b);ctx.stroke();
-    ctx.fillText(nfmt(v,Math.abs(xlim[1]-xlim[0])<4?1:0),x,H-pad.b+20);
-  }
-  ctx.textAlign='right';
-  for(let i=0;i<=4;i++){
-    const v=ylim[0]+(ylim[1]-ylim[0])*i/4,y=yy(v);
-    ctx.strokeStyle='#e5eae4';ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(W-pad.r,y);ctx.stroke();
-    ctx.fillText(nfmt(v,Math.abs(ylim[1]-ylim[0])<4?1:0),pad.l-9,y+4);
-  }
-  ctx.textAlign='center';ctx.fillStyle='#41574e';ctx.font='14px '+deckFont;
-  ctx.fillText(xlabel,(W+pad.l-pad.r)/2,H-10);
-  ctx.save();ctx.translate(18,(H-pad.b+pad.t)/2);ctx.rotate(-Math.PI/2);ctx.fillText(ylabel,0,0);ctx.restore();
-  return {ctx,xx,yy,pad};
-}
-
-// P4 Dwell vs Visit
-function dwellRender(){
-  const c=$('dwellChart'),pts=D.study.map(m=>({m,x:m.y[1]-m.y[0],y:m.y[3]-m.y[2]}));
-  const mx=Math.max(...pts.map(p=>Math.abs(p.x)))*1.06,my=Math.max(...pts.map(p=>Math.abs(p.y)))*1.06;
-  const {ctx,xx,yy}=scatterAxes(c,'日均人流密度变化（人/公顷）','人均停留时间变化（小时）',[-mx,mx],[-my,my]);
-  ctx.fillStyle='#e2efe0';ctx.fillRect(xx(0),yy(0),xx(mx)-xx(0),yy(-my)-yy(0));
-  ctx.strokeStyle='#5a7364';ctx.lineWidth=1.5;
-  ctx.beginPath();ctx.moveTo(xx(0),yy(-my));ctx.lineTo(xx(0),yy(my));ctx.moveTo(xx(-mx),yy(0));ctx.lineTo(xx(mx),yy(0));ctx.stroke();
-  for(const p of pts) circle(ctx,xx(p.x),yy(p.y),6,p.x>0&&p.y<0?'#226045':'#aeb9b0','#fff');
-  ctx.font='bold 21px '+deckFont;ctx.fillStyle='#2a5c44';ctx.fillText('人流增加 · 停留减少：42 家',xx(mx*.52),yy(-my*.84));
-  ctx.font='15px '+deckFont;ctx.fillStyle='#6d7c70';
-  ctx.fillText('29 家两项均减少',xx(-mx*.55),yy(-my*.84));
-  ctx.fillText('8 家两项均增加',xx(mx*.55),yy(my*.84));
-  ctx.fillText('1 家密度降 · 停留升',xx(-mx*.55),yy(my*.84));
-  c.onmousemove=e=>{
-    const a=getEvent(e,c),p=pts.find(p=>Math.hypot(xx(p.x)-a[0],yy(p.y)-a[1])<9);
-    if(p) tip('dwellTip',c,e,'<b>'+esc(p.m.name)+'</b><br>密度变化：'+nfmt(p.x,0)+' 人/ha<br>停留变化：'+nfmt(p.y*60,1)+' 分钟');
-    else hide('dwellTip');
-  };
-  c.onmouseleave=()=>hide('dwellTip');
-}
 
 // P5-P8 ABCD Maps
 function getMapItems(g,f){return (g==='A'&&(f==='A1'||f.startsWith('P')||f.startsWith('S')))?allPos:D.study}
@@ -1294,15 +1253,85 @@ function shortcut(root,key){
  else if(mode===0&&n<=4)render(i,n===3?'dual':'bars');
  return true;
 }
-return {render,shortcut};
+function gradeEvidence(i){
+  return ['周三','周六'].map((day,j)=>{
+    const text=['1km','5km'].map((sc,k)=>{
+      const selected=gdata[j][i][k].split(' ').map(f=>names[f]+' '+percent(shares[j][grades[i]][sc][f]));
+      return range(k)+' 内，'+selected.join('、');
+    });
+    return day+' · '+text.join('。')+'。';
+  });
+}
+return {render,shortcut,landmark,gradeEvidence};
 })();
+
+// The final slide compares model contributions and two observed sample breakdowns.
+const summaryDialog=$('summaryDialog');
+function initFindings(){
+  const gradeFindings=[
+    '1 km 内，品牌数和体育场所数两天都排在前两位。',
+    '5 km 内，周三道路密度居首，周六换成品牌数。',
+    '品牌数四次均居首，周六 5 km 贡献达 <b>32.1%</b>。',
+    '周三建筑高度居首，周六近邻开放空间与品牌数贡献接近。'
+  ];
+  $('summaryLevels').innerHTML=grades.map((g,i)=>
+    `<button class="level" data-evidence="${i}">${studyResults.landmark(i)}<strong>${g}</strong><span>${gradeFindings[i]}</span><i>↗</i></button>`
+  ).join('');
+  const bars=(labels,values,max,format)=>values.map((v,i)=>
+    `<span>${labels[i]}</span><i><em style="width:${100*v/max}%"></em></i><b>${format(v)}</b>`
+  ).join('');
+  $('summaryTrends').innerHTML=[['A','5km','5 km · 商业配置贡献'],['D','1km','1 km · 周边目的地贡献']].map(([group,scale,title])=>{
+    const values=['Y1','Y2'].map(target=>D.groups.find(r=>r.target===target&&r.scale===scale&&r.group===group).group_share);
+    return `<span class="pair"><strong>${title}</strong>${bars(['周三','周六'],values,.4,percent)}</span>`;
+  }).join('');
+  const brands=m=>m.fixed[0], sports=m=>m.around[0][9];
+  const a=median(D.study.map(brands)), d=median(D.study.map(sports));
+  const density=[false,true].map(high=>median(D.study
+    .filter(m=>(brands(m)>a)===high&&(sports(m)>d)===high).map(m=>m.y[1])));
+  $('sportBars').innerHTML=bars(['双低组','双高组'],density,Math.max(...density),v=>nfmt(v));
+  const sorted=D.study.slice().sort((x,y)=>x.mix[0]-y.mix[0]);
+  const size=sorted.length/4;
+  $('familyBars').innerHTML=['最低组','第二组','第三组','最高组'].map((name,i)=>{
+    const change=median(sorted.slice(i*size,(i+1)*size).map(m=>m.y[1]/m.y[0]-1));
+    const height=Math.abs(change)*250;
+    const top=94-Math.max(0,change)*250;
+    return `<span><i style="top:${top}px;height:${height}px"></i><b style="top:${change<0?top+height+2:top-23}px">${change>0?'+':''}${percent(change)}</b><small>${name}</small></span>`;
+  }).join('');
+  const evidence={
+    mix:['商业配置｜重复集中在哪里？',
+      '533 家商场两两组成 141,778 对。按一级业态占比比较，平均重合度为 66.6%，细分到二级业态后降至 49.5%。餐饮和零售的占比先逐店计算，再取平均。',
+      '在 80 家研究样本中，两家商场每共有一个品牌记一次。前 18 个品牌共出现 13,762 次，占 43,963 条共同记录的 31.3%。3,136 个不同品牌中，有 1,731 个只在一家出现。'],
+    days:['日型比较｜哪些条件随周末变化？',
+      '同一批 80 家商场，1 km 模型中，周三体育场所数贡献最高，周六在营品牌数从第三升至第一。周边目的地作为一类，两天的贡献均约 38%。',
+      '5 km 模型中，周三建成环境和建筑自身贡献居前，周六商业配置升至首位。图中百分比表示模型贡献，不能直接当作客流增幅。'],
+    sport:['品牌与体育｜两组商场怎样划分？',
+      '以 80 家商场的在营品牌数中位数（101）和 1 km 内体育场所数中位数（41.5）分组。双高组与双低组各 18 家，周六人流密度中位数之比约为 2.6。',
+      '运动后就餐、休息等需求可能延伸至商场。体育场所也可能集中在生活服务成熟的地区。更新前，可核查场馆出口到商场入口的步行联系。'],
+    family:['亲子业态｜周末人流怎样比较？',
+      '按儿童亲子品牌占比从低到高分成四组，每组 20 家。逐店计算（周六人流密度 ÷ 周三人流密度 − 1），再取每组的中位数。',
+      '亲子活动可能伴随等候、就餐和购物。可结合家庭出行时段核查服务需求，不能据此推算增加亲子品牌后的客流增量。']
+  };
+  grades.forEach((g,i)=>{
+    evidence[i]=[g+'｜周三与周六的关键指标',...studyResults.gradeEvidence(i),
+      '先去掉商业等级本身，再按等级汇总其余 21 项的模型贡献。'+(i===3?'国际级只有 14 家，结果仅供组内参考。':'本组共 22 家商场。')];
+  });
+  document.querySelector('.findings').addEventListener('click',e=>{
+    const source=e.target.closest('[data-evidence]');
+    if(!source)return;
+    const [heading,...lines]=evidence[source.dataset.evidence];
+    $('evidenceTitle').textContent=heading;
+    $('evidenceText').innerHTML=lines.map(line=>'<p>'+esc(line)+'</p>').join('');
+    summaryDialog.showModal();
+  });
+}
+initFindings();
+
 
 function renderStudy(i){
   rendered.add(i);
   if(i===0) drawCover();
   else if(i===1) heatDraw();
   else if(i===2) brandRender();
-  else if(i===3) dwellRender();
   else if(i>=4&&i<=7) mapFns['ABCD'[i-4]]();
   else if(i===8) foldFigure();
   else if(i===9) renderModel();
@@ -1310,6 +1339,9 @@ function renderStudy(i){
 }
 
 window.addEventListener('beforeprint',()=>{
-  for(let k=0;k<titles.length;k++) if(!rendered.has(k)) renderStudy(k);
+  for(const page of [$('s0'),...research]){
+    const k=Number(page.id.slice(1));
+    if(!rendered.has(k)) renderStudy(k);
+  }
 });
 route();
